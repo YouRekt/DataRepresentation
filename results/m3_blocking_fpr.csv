@@ -1,0 +1,4 @@
+model,zablokowane hamy,hamy w teście,FPR,FPR 95% górna granica,na 1 mln prawdziwych SMS (górna granica)
+B1,0,724,0.0,0.004129203059106609,4129
+P1,0,724,0.0,0.004129203059106609,4129
+M,0,724,0.0,0.004129203059106609,4129
