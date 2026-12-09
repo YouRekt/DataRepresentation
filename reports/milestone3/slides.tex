@@ -187,6 +187,37 @@
   \end{columns}
 \end{frame}
 
+\begin{frame}{M1: dlaczego próg bliskich duplikatów 0,7?}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \small
+      \textbf{Co robi próg:} dwa SMS-y o podobieństwie $\geq$ próg trafiają do jednej grupy, a grupa w całości do jednej części podziału.\\[0.4em]
+      {\footnotesize
+      \begin{tabular}{lrrr}
+        \toprule
+        próg & pary* & maks.\ grupa & ham--spam \\
+        \midrule
+        0,9 &  170 & 30 & 0 \\
+        0,8 &  424 & 36 & 0 \\
+        \textbf{0,7} & \textbf{755} & \textbf{40} & \textbf{0} \\
+        0,6 & 1222 & 45 & 0 \\
+        0,5 & 1987 & 49 & 0 \\
+        \bottomrule
+      \end{tabular}\\
+      * pary podobnych, ale nieidentycznych SMS-ów}\\[0.4em]
+      Za wysoki próg: szablon tej samej kampanii trafia do train i test $\to$ przeciek, zawyżony wynik.
+      Za niski: łączymy niezwiązane wiadomości.
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \small
+      \textbf{0,7--0,8: nadal ten sam spam} -- szablon z innym numerem lub kwotą („URGENT! You have won a £800 prize… call 09…”), więc musi być w jednej grupie.\\[0.4em]
+      \textbf{Poniżej 0,7: łączą się hamy z jedną wspólną frazą} -- „Good morning princess! Happy New Year!” i „…Have a great day!”. To różne wiadomości, nie duplikaty.\\[0.4em]
+      \textbf{Na żadnym progu nie łączymy hamu ze spamem}, więc grupowanie nie miesza etykiet.\\[0.4em]
+      \textbf{Sprawdzenie (M3):} w teście 0 SMS-ów z podobieństwem $\geq$ 0,7 do treningu. Kampanie w paśmie 0,5--0,7 trochę podbijają wynik, więc raportujemy też test bez nich (slajd 12).
+    \end{column}
+  \end{columns}
+\end{frame}
+
 \begin{frame}{M1: co odróżnia spam $\to$ hipotezy}
   \begin{columns}[T]
     \begin{column}{0.56\textwidth}

@@ -148,22 +148,44 @@ SMS-ów model by zablokował; (2) gdy na dużej próbce FPR jest akceptowalny, w
   \item \textbf{Wybór: P1.} M nie uzasadnia kosztu.
 \end{itemize}
 
-\section{Jak do tego doszliśmy (slajdy 7--12)}
+\section{Jak do tego doszliśmy (slajdy 7--13)}
 
 \subsection{Slajd 7 -- dane i podział (M1)}
 5574 SMS-y, 13,4\% spamu, 0 braków. Bliskie duplikaty (te same szablony) grupujemy, a cała grupa trafia do jednej części
 (train/val/test), żeby model nie „znał odpowiedzi”. Podział 70/15/15, seed 42; żaden SMS z walidacji ani testu nie ma
-odpowiednika w treningu z podobieństwem $\geq$ 0,7.
+odpowiednika w treningu z podobieństwem $\geq$ 0,7. Skąd 0,7 -- następny slajd.
 
-\subsection{Slajd 8 -- co odróżnia spam i hipotezy (M1)}
+\subsection{Slajd 8 -- dlaczego próg bliskich duplikatów 0,7? (M1, uwaga prowadzącego)}
+
+\begin{pojecie}{Co robi próg}
+Każdy SMS zamieniamy na wektor n-gramów znakowych i liczymy podobieństwo (cosinus, 0--1) z każdym innym. Dwa SMS-y o
+podobieństwie $\geq$ progu trafiają do jednej grupy (łańcuchowo: A$\sim$B, B$\sim$C $\Rightarrow$ A, B, C razem), a cała grupa
+do jednej części podziału. Próg niczego nie usuwa -- decyduje tylko, co musi trzymać się razem.
+\end{pojecie}
+
+\textbf{Dlaczego nie wyżej (np.\ 0,9):} w paśmie 0,7--0,8 są jeszcze szablony tej samej kampanii spamowej z innym numerem
+albo kwotą. Przy progu 0,9 jedna wersja trafiłaby do treningu, druga do testu, a model „znałby odpowiedź” -- wynik byłby
+zawyżony (przeciek).
+
+\textbf{Dlaczego nie niżej (np.\ 0,5):} poniżej 0,7 zaczynają się łączyć hamy, które mają tylko jedną wspólną frazę
+(„Good morning princess! Happy New Year!” i „…Have a great day!”). To różne wiadomości. Grupy rosną (największa z 40 do 49,
+rekordów w grupach z 1061 do 1553), a nic nie zyskujemy, bo to nie są duplikaty.
+
+\textbf{Ważne:} na żadnym progu od 0,5 do 0,95 nie powstaje para ham--spam, więc grupowanie nie miesza etykiet.
+Próg wybraliśmy, oglądając pary -- \textbf{bez patrzenia na wynik jakiegokolwiek modelu}.
+
+\textbf{Sprawdzenie po fakcie (M3, slajd 13):} w teście nie ma SMS-a z podobieństwem $\geq$ 0,7 do treningu. Kampanie z pasma
+0,5--0,7 trochę podbijają wynik (na SMS-ach z podobieństwem $<$ 0,5 F1 jest niższe), dlatego raportujemy oba wyniki.
+
+\subsection{Slajd 9 -- co odróżnia spam i hipotezy (M1)}
 Wykres z M1: numer, kwota, kod krótki i URL prawie tylko w spamie. Z tego hipotezy P1--P3, a w M3 P4
 (encje HTML i znaki cp1252 -- uwaga prowadzącego).
 
-\subsection{Slajd 9 -- punkty odniesienia (M2)}
+\subsection{Slajd 10 -- punkty odniesienia (M2)}
 B0 zawsze mówi ham (F1 = 0). Reguła B0r z czterech znaczników jest prawie tak dobra jak B1 (0,936 vs 0,940), ale B1 ma
 dużo lepszy ranking (PR-AUC 0,980 vs 0,915), więc pozwala ustawić próg pod biznes -- stąd przewaga w kosztach na slajdzie 6.
 
-\subsection{Slajd 10 -- pełne porównanie (M3)}
+\subsection{Slajd 11 -- pełne porównanie (M3)}
 
 \begin{pojecie}{Powtórzona walidacja krzyżowa (CV 5×5)}
 Łączymy train i val (4737 SMS-ów), dzielimy na 5 części, uczymy na 4 i sprawdzamy na piątej; powtarzamy 5 razy z innym
@@ -180,13 +202,13 @@ Najwyższe średnie F1 ma P2a+P1+P3 (0,958), ale P1 (0,956) różni się mniej n
 w zasięgu jednego SE od najlepszego $\Rightarrow$ P1. Regułę ustaliliśmy przed uruchomieniem CV.
 \end{pojecie}
 
-\subsection{Slajd 11 -- test (M3)}
+\subsection{Slajd 12 -- test (M3)}
 P1: F1 0,959, M: 0,956, B1: 0,940. \textbf{Model M} to gotowa sieć (\texttt{bge-small-en-v1.5}), która zamienia SMS na 384 liczby
 (\emph{embedding}); na nich uczymy regresję logistyczną. Sieci nie zmieniamy (\emph{zamrożona}). Encoder (z dwóch) i \texttt{C}
 wybraliśmy na walidacji. Na teście przedziały obejmują zero, bo test ma tylko 113 spamów (1 spam $\approx$ 0,9 p.p.) -- dlatego
 dowodem stabilności jest CV.
 
-\subsection{Slajd 12 -- uwagi z M1 i M2}
+\subsection{Slajd 13 -- uwagi z M1 i M2}
 \begin{itemize}
   \item \textbf{Próg duplikatów}: na SMS-ach z testu mało podobnych do treningu wszystkie modele są gorsze (część wyniku to
         rozpoznawanie kampanii), ale przewaga P1 nad B1 rośnie z +1,9 do +4,9 p.p. -- maska działa na nowych numerach.
