@@ -44,7 +44,7 @@ Podział jest zamrożony: ponowne uruchomienie notebooka sprawdza, że wychodzi 
   Wektoryzator do tej kontroli widzi wszystkie teksty, ale nie etykiety. To kontrola podziału, nie cecha modelu.
 - Wynik: `data/splits/split_seed42.csv` (`id, label, split, dup_group, text_sha1`) oraz
   `data/splits/split_seed42.meta.json` (liczebności, konfiguracja, wersje bibliotek, kontrola przecieku).
-- Wszystkie warianty (B0, B1, P1-P3, M, L) oceniamy na tych samych rekordach testowych.
+- Wszystkie warianty (B0, B0r, B1, P1-P4, M, L) oceniamy na tych samych rekordach testowych.
 
 Konfiguracja: `configs/data.toml`.
 
@@ -66,6 +66,8 @@ smsspam/data.py          pobranie + weryfikacja SHA-256, wczytanie, złączenie 
 smsspam/patterns.py      wzorce (telefon, kod krótki, kwota, URL, ...) dla EDA i wariantów P
 data/splits/             zamrożony podział (commitowany)
 reports/milestone1/      wykresy, notatka z hipotezami, slajdy
+reports/milestone2/      slajdy, notatka dla zespołu, wykres ΔF1
+reports/milestone3/      slajdy (podsumowanie M1-M3, cel biznesowy), notatka, objaśnienie slajdów, wykresy
 ```
 
 ## Narzędzia generatywne

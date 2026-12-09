@@ -42,7 +42,7 @@
 \begin{uwaga}
 \textbf{Milestone 3 jest oceniany.} Prowadzący najbardziej pyta o \textbf{cel biznesowy}: na czym nam zależy, jakie miary
 nas obchodzą i do jakich decyzji to prowadzi. Dlatego prezentacja ma klamrę: zaczyna się od celu biznesowego (slajdy 1--3), potem pokazuje,
-jak do tego doszliśmy (M1--M3), a kończy decyzją biznesową (slajdy 11--12). Każdy z nas musi umieć obronić część biznesową własnymi słowami.
+jak do tego doszliśmy (M1--M3), a kończy decyzją biznesową (slajdy 11--13). Każdy z nas musi umieć obronić część biznesową własnymi słowami.
 \end{uwaga}
 
 \section{Najkrótsza wersja (do zapamiętania)}
@@ -51,11 +51,13 @@ jak do tego doszliśmy (M1--M3), a kończy decyzją biznesową (slajdy 11--12). 
   \item Jesteśmy operatorem komórkowym w UK w 2010 r. Filtr stoi w sieci, zanim SMS dotrze do klienta.
   \item \textbf{Gorszy błąd to zablokowanie prawdziwego SMS-a}, nie przepuszczenie spamu. Dlatego blokujemy tylko przy bardzo
         wysokiej pewności, resztę oznaczamy, a koszt fałszywego alarmu przyjmujemy 10× większy niż przepuszczonego spamu.
-  \item Wybieramy \textbf{P1} (maskowanie numerów i kwot): najtańszy w obu trybach, szybki, prosty, wyjaśnialny.
-        Na teście w trybie blokującym: 0 zablokowanych prawdziwych SMS-ów, 90\% spamu zatrzymane.
-  \item Test jest za mały, żeby obiecać, że filtr nigdy nie zablokuje prawdziwego SMS-a (górna granica 0,41\%).
-        Dlatego wdrażamy najpierw w trybie pasywnym i mierzymy to na realnym ruchu.
-  \item Sieć neuronowa (M) nie jest lepsza od P1, a jest ok.\ 35× wolniejsza i potrzebuje GPU -- nie opłaca się.
+  \item Wybieramy \textbf{P1} (maskowanie numerów i kwot): w 25 foldach CV wyraźnie tańszy od B1, z M remisuje w koszcie błędów,
+        a jest ok.\ 70× szybszy, działa na CPU i jest wyjaśnialny. Na teście w trybie blokującym: 0 zablokowanych prawdziwych SMS-ów,
+        90\% spamu zatrzymane.
+  \item Filtr się opłaca także przy realnym (dużo mniejszym niż w korpusie) udziale spamu: tryb pasywny obniża koszt błędów o 80--87\%.
+  \item Nie umiemy obiecać, że filtr nie zablokuje prawdziwego SMS-a: dane pozwalają wykazać najwyżej ok.\ 0,12\% (CV).
+        Dlatego biznes ustala cel (np.\ 1 na 100 tys.), a my najpierw działamy pasywnie, aż ok.\ 300 tys. prawdziwych SMS-ów
+        przejdzie bez błędu.
 \end{enumerate}
 
 \section{Cel biznesowy (slajdy 1--3)}
@@ -186,9 +188,9 @@ dowodem stabilności jest CV.
   \item \textbf{Odporność na literówki} (20\% słów zepsutych): B1 0,917, P1 0,948, M 0,953.
 \end{itemize}
 
-\section{Decyzja biznesowa (slajdy 11--12)}
+\section{Decyzja biznesowa (slajdy 11--13)}
 
-Te dwa slajdy zamykają klamrę: wracamy do celu z początku i pokazujemy, co z wyników wynika dla operatora.
+Te trzy slajdy zamykają klamrę: wracamy do celu z początku i pokazujemy, co z wyników wynika dla operatora.
 
 \subsection{Slajd 11 -- „Polityka trzech stref i czego nie wiemy”}
 
@@ -203,32 +205,78 @@ Na teście z P1: ze 113 spamów 102 zablokowane, 3 oznaczone, 8 doręczone; z 72
 \begin{pojecie}{Dlaczego „0 z 724” nie znaczy „nigdy”}
 Jeśli prawdziwy odsetek zablokowanych hamów wynosi np.\ 0,3\%, to w 724 hamach spodziewamy się ok.\ 2 -- ale całkiem
 możliwe, że trafimy 0. Statystyka (przedział Cloppera-Pearsona, w przybliżeniu „reguła trzech”: 3 / 724) mówi, że przy 0 błędach
-na 724 prawdziwy odsetek może wynosić do \textbf{0,41\%}, czyli do \textbf{4100 zablokowanych na milion} prawdziwych SMS-ów.
-Dla operatora to za dużo, żeby od razu włączyć blokowanie.
+na 724 prawdziwy odsetek może wynosić do \textbf{0,41\%}, czyli ok.\ \textbf{4100 zablokowanych na milion} prawdziwych SMS-ów.
+W walidacji krzyżowej mamy więcej hamów: każdy z 4103 hamów train+val raz jest w foldzie odłożonym, a P1 w trybie blokującym
+zablokował 1 z nich. Górna granica to wtedy \textbf{0,12\%} (ok.\ 1200 na milion). Lepiej, ale nadal za mało, żeby od razu blokować.
 \end{pojecie}
 
-\textbf{Rekomendacja wdrożenia:} (1) najpierw tryb pasywny na realnym ruchu -- nic nie blokujemy, tylko mierzymy, ile prawdziwych
-SMS-ów model by zablokował; (2) gdy na dużej próbce FPR jest akceptowalny, włączamy blokowanie tylko dla strefy najpewniejszej.
+\begin{pojecie}{Próg akceptacji: ile trzeba zmierzyć}
+To biznes musi powiedzieć, ile zablokowanych prawdziwych SMS-ów akceptuje -- np.\ 1 na 100 tys. (założenie). Żeby to wykazać
+z 95\% pewnością przy 0 błędach, potrzeba ok.\ 3 / cel hamów: dla 1 na 100 tys. to \textbf{ok.\ 300 tys.}, dla 1 na milion ok.\ 3 mln.
+Tyle prawdziwych SMS-ów musi przejść przez filtr w trybie pasywnym, zanim włączymy blokowanie. Tak tryb pasywny staje się
+konkretnym planem pomiaru (\texttt{results/m3\_fpr\_targets.csv}).
+\end{pojecie}
+
+\textbf{Rekomendacja wdrożenia:} (1) biznes ustala cel FPR; (2) tryb pasywny na realnym ruchu -- nic nie blokujemy, tylko mierzymy,
+ile prawdziwych SMS-ów model by zablokował, aż zbierzemy ok.\ 3 / cel wiadomości; (3) jeśli cel jest spełniony, włączamy blokowanie
+tylko dla strefy najpewniejszej.
 
 \subsection{Slajd 12 -- „Opłacalność: który model wdrożyć?”}
 
+\begin{pojecie}{Dlaczego koszty liczymy w CV, a nie tylko na teście}
+Na teście różnice kosztu między modelami to 1--4 SMS-y, a w trybie blokującym żaden model nie robi tam fałszywego alarmu --
+wtedy koszt w ogóle nie zależy od wagi FP, więc „sprawdziliśmy wagi 1--50” nic by nie znaczyło. Dlatego liczymy koszt na tych samych
+25 foldach co porównanie wariantów: w każdym foldzie próg wybieramy wewnętrzną CV części treningowej (najmniejszy koszt), a koszt
+liczymy na foldzie odłożonym. Tam fałszywe alarmy się zdarzają, więc waga FP ma znaczenie.
+\end{pojecie}
+
 \begin{itemize}
-  \item \textbf{Koszt błędów}: P1 jest najtańszy w obu trybach (10,8 i 13,1 na 1000 SMS-ów) i dla każdej wagi FP od 1 do 50.
+  \item \textbf{P1 vs B1}: P1 tańszy w obu trybach (11,6 vs 17,2 pasywny; 20,4 vs 45,6 blokujący na 1000 SMS-ów) i w 22--25 z 25 foldów
+        przy każdej wadze FP od 1 do 50. To pewny wynik.
+  \item \textbf{P1 vs M}: P1 średnio tańszy (13,6 i 29,8 dla M), ale tańszy tylko w 14--16 z 25 foldów, a przy wadze 50 remis.
+        Uczciwie: \textbf{w koszcie błędów P1 i M remisują}.
   \item \textbf{Reguła B0r} (prawie tak dobra jak B1 w F1) wypada najgorzej w trybie blokującym (59,7). Jej „wynik” to liczba
         znaczników (0--4), więc ma tylko cztery możliwe progi. Na walidacji próg $\geq$ 1 daje 3 zablokowane hamy i 17 przepuszczonych
         spamów (koszt 3·10 + 17 = 47), a ostrzejszy $\geq$ 2 -- 0 hamów, ale aż 54 przepuszczone spamy (koszt 54). Zostaje więc
         $\geq$ 1, który na teście blokuje 4 hamy: (4·10 + 10) / 837 · 1000 = 59,7. Model ma ciągły wynik, więc próg można przesunąć
         o mały krok -- P1 w tym trybie blokuje 0 hamów i przepuszcza 11 spamów (13,1). Wniosek biznesowy: potrzebujemy modelu
         z ciągłym wynikiem, który da się dostroić do polityki operatora, a nie reguły tak/nie.
-  \item \textbf{Koszt działania}: P1 obsługuje ok.\ 85 tys.\ SMS/s na jednym CPU laptopa, M ok.\ 2,4 tys./s i tylko na GPU.
-        To pomiar na laptopie, więc rząd wielkości, ale różnica ~35× przy tej samej jakości przesądza sprawę.
+  \item \textbf{Koszt działania}: P1 ok.\ 160 tys.\ SMS/s na CPU laptopa, M ok.\ 2,3 tys./s na GPU (mediana z powtórzonych pomiarów),
+        czyli P1 jest ok.\ 70× szybszy. To pomiar na laptopie, więc rząd wielkości.
   \item \textbf{Wyjaśnialność}: w P1 każde słowo i maska mają wagę -- przy reklamacji da się pokazać, że wiadomość zablokowano
         np.\ za \texttt{\_phone\_} + „prize” + „claim”. W M (384 liczby z sieci neuronowej) tego nie ma.
-  \item \textbf{Wybór: P1.} M nie uzasadnia kosztu.
+  \item \textbf{Wybór: P1.} Skoro w koszcie błędów jest remis, rozstrzyga koszt działania i wyjaśnialność.
 \end{itemize}
 
-\subsection{Slajd 13 -- ograniczenia i plan M4}
-Główne ograniczenie biznesowe: test nie wystarcza, by certyfikować blokowanie. Plan: LLM oceniony tymi samymi miarami biznesowymi.
+\subsection{Slajd 13 -- „Ile filtr oszczędza przy realnym udziale spamu?”}
+
+\begin{pojecie}{Udział spamu w korpusie a w sieci}
+W korpusie spam to 13,4\%, bo zbierano go ze zgłoszeń klientów. W ruchu operatora spamu jest dużo mniej (dokładnej liczby nie znamy,
+więc zakładamy 0,5\%, 1\% i 5\%). Koszt na 1000 SMS-ów to 1000 · (waga FP · FPR · (1 − udział spamu) + FNR · udział spamu):
+odsetki błędów bierzemy z CV, a próg wybieramy pod dany udział. Punkt odniesienia: \textbf{bez filtra} cały spam przechodzi,
+koszt = 1000 · udział spamu.
+\end{pojecie}
+
+\begin{itemize}
+  \item \textbf{Filtr się opłaca}: P1 w trybie pasywnym obniża koszt o 80--87\% (np.\ przy 1\% spamu: 1,7 zamiast 10), w blokującym
+        o 35--80\% (4,0 zamiast 10 przy 1\%).
+  \item \textbf{Im mniej spamu, tym ważniejsze są zablokowane prawdziwe SMS-y}: przy 0,5\% spamu jeden zablokowany ham przy wadze 10
+        kosztuje tyle co 10 przepuszczonych spamów, a spamu prawie nie ma.
+  \item \textbf{M wypada taniej w blokowaniu przy 0,5--1\%} (1,5 vs 3,2). Ale to różnica 5 vs 1 zablokowanego hamu na 20,5 tys.\ ocen
+        w CV, a P1 jest tańszy w 18 z 25 foldów -- to szum, nie przewaga.
+  \item \textbf{Tryb pasywny jest przy małym udziale spamu najtańszy} -- kolejny argument, by wdrożenie od niego zacząć.
+\end{itemize}
+
+\subsection{Slajd 14 -- ograniczenia i plan M4}
+Ograniczenia biznesowe: test nie wystarcza, by certyfikować blokowanie; waga 10 : 1 i udział spamu w ruchu to założenia; zbiór nie ma
+dat, więc nie zmierzymy dryfu kampanii w czasie (zastępczo: wynik na nowych kampaniach, slajd 10, i monitoring w trybie pasywnym).
+Plan: LLM oceniony tymi samymi miarami biznesowymi.
+
+\subsection{Slajd 15 -- „Na koniec: czy operatorowi w ogóle opłaca się ten filtr?”}
+Anegdota, którą warto opowiedzieć z uśmiechem: przyglądając się celowi biznesowemu z perspektywy operatora, trafiliśmy na konflikt
+interesów. Spam w danych to głównie wyłudzenia przez numery premium, a operator zwykle zatrzymuje część opłaty za takie połączenia
+i SMS-y -- więc blokując spam, zmniejsza własny przychód. Filtr nie jest więc źródłem zysku, tylko ochroną klientów i marki
+(reklamacje, odejścia, presja regulatora) i tak trzeba go uzasadniać przed zarządem.
 
 \section{Niewygodne pytania (i co odpowiedzieć)}
 
@@ -236,28 +284,42 @@ Główne ograniczenie biznesowe: test nie wystarcza, by certyfikować blokowanie
 
 \pyt{Skąd waga 10 : 1?}
 \odp „To założenie, nie dane operatora. Uzasadnienie jakościowe: zgubiony SMS jest cichy i nienaprawialny, spam klient widzi.
-Sprawdziliśmy wagi od 1 do 50 -- wybór P1 się nie zmienia, więc decyzja nie zależy od dokładnej liczby.”
+Sprawdziliśmy wagi od 1 do 50 w CV -- P1 jest tańszy od B1 w 22--25 z 25 foldów przy każdej wadze, więc decyzja nie zależy od
+dokładnej liczby.”
 
 \pyt{Dlaczego nie blokować wszystkiego, co podejrzane? Klient by się cieszył.}
-\odp „Bo przy blokowaniu nie wiemy, ile prawdziwych SMS-ów tracimy -- nasz test pozwala obiecać najwyżej 0,41\%, czyli do 4100
-na milion. Dlatego najpierw tryb pasywny i pomiar na realnym ruchu.”
+\odp „Bo przy blokowaniu nie wiemy, ile prawdziwych SMS-ów tracimy -- nasze dane pozwalają obiecać najwyżej ok.\ 0,12\%
+(ok.\ 1200 na milion). Dlatego najpierw tryb pasywny, aż zbierzemy ok.\ 3 / cel prawdziwych SMS-ów bez błędu.”
+
+\pyt{Ile spamu jest naprawdę w ruchu? Wasze 13\% to chyba nie realia.}
+\odp „Racja, 13,4\% to artefakt zbierania korpusu ze zgłoszeń. Dlatego przeliczyliśmy koszt dla 0,5\%, 1\% i 5\% spamu
+(slajd 13). Filtr dalej się opłaca, a przy małym udziale spamu koszt zależy głównie od zablokowanych prawdziwych SMS-ów.”
 
 \pyt{Operator zarabia na każdym SMS-ie, także na spamie. Po co mu filtr?}
-\odp „Bo przychód z pojedynczego SMS-a jest mały w porównaniu z kosztem reklamacji, utraty klientów i problemów z regulatorem,
-gdy klienci tracą pieniądze na numerach premium. Filtr chroni bazę klientów.”
+\odp „Tak, i to dosłownie konflikt interesów -- operator zwykle zatrzymuje część opłaty za numery premium (slajd 15). Ale strata
+na reklamacjach, odejściach klientów i problemach z regulatorem jest większa. Filtr chroni bazę klientów, nie generuje zysku.”
 
 \pyt{Czy F1 to dobra metryka dla biznesu?}
 \odp „Do porównania wariantów -- tak, i wymaga jej temat. Do wdrożenia -- nie, bo traktuje oba błędy jednakowo. Dlatego decyzję
 podejmujemy na koszcie z wagami i na odsetku zablokowanych prawdziwych SMS-ów.”
 
 \pyt{Czemu nie sieć neuronowa, skoro to nowocześniejsze?}
-\odp „Bo nie daje lepszej jakości (F1 0,956 vs 0,959), a jest ok.\ 35× wolniejsza i wymaga GPU. W 2010 r. dla ruchu operatora
-to realny koszt sprzętu. Do tego P1 da się wytłumaczyć przy reklamacji.”
+\odp „Bo w koszcie błędów remisuje z P1 (CV), a jest ok.\ 70× wolniejsza i wymaga GPU. Ma minimalnie lepsze PR-AUC (0,985 vs 0,982)
+i jest odporniejsza na literówki, ale to się nie przekłada na niższy koszt. Do tego P1 da się wytłumaczyć przy reklamacji.”
 
 \subsection{Metodologia}
 
 \pyt{Test widzieliście już w M2. Czy wybór P1 nie jest dopasowany do testu?}
-\odp „Wariant końcowy wybiera reguła jednego SE na wynikach CV, ustalona przed uruchomieniem. Test nie wchodzi do tej decyzji.”
+\odp „Uczciwie: regułę 1 SE na CV ustaliliśmy w M3, czyli już po tym, jak w M2 zobaczyliśmy test (wtedy z walidacji wybraliśmy
+P2a+P1+P3, a na teście lepszy był P1). Dlatego mówimy o tym na slajdzie z ograniczeniami i pokazujemy oba warianty: P1 0,959,
+P2a+P1+P3 0,954, a w \texttt{results/m3\_test.csv} są wszystkie warianty. Argumentem za P1 nie jest test, tylko CV:
+pojedyncza walidacja ze 112 spamami jest za mała, a w 25 foldach P1 i P2a+P1+P3 różnią się o 0,2 p.p. -- mniej niż jeden SE.
+Na teście najwyższe F1 ma zresztą P4+P1+P3 (0,963), ale wybranie go po teście byłoby właśnie dopasowaniem do testu.
+Do tego \texttt{C} = 300 wybraliśmy w M2 na walidacji, która w CV jest częścią train+val -- to drugi drobny przeciek wyboru.”
+
+\pyt{W M2 zapowiadaliście n-gramy słowne vs znakowe. Gdzie to jest?}
+\odp „Przenieśliśmy do M4. W M3 pierwszeństwo miały uwagi prowadzącego: cel biznesowy, P4, próg 0,7, literówki, P1+P3.
+Regulamin tego eksperymentu nie wymaga, ale skoro go zapowiedzieliśmy, zrobimy go.”
 
 \pyt{Foldy z powtórzeń się pokrywają. Ten SE jest wiarygodny?}
 \odp „Jest raczej zaniżony. Dlatego podajemy też odsetek foldów, w których wariant wygrywa (92\% dla P1).”
@@ -273,7 +335,7 @@ przedział Cloppera-Pearsona / reguła trzech; walidacja krzyżowa i reguła jed
 
 \section{Do zrobienia przed prezentacją}
 \begin{enumerate}
-  \item Ustalić, kto mówi część biznesową (slajdy 1--3 i 11--12) -- to najważniejsza część, najlepiej jedna osoba, która ją dobrze czuje.
+  \item Ustalić, kto mówi część biznesową (slajdy 1--3 i 11--13) -- to najważniejsza część, najlepiej jedna osoba, która ją dobrze czuje.
   \item Przećwiczyć odpowiedź „wolimy przepuścić spam, bo…” w trzech zdaniach.
   \item Ustalić z prowadzącym LLM do M4 (model, limit API albo model lokalny).
 \end{enumerate}

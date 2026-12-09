@@ -54,6 +54,11 @@ selection = "one_se"
 cost_fn = 1.0
 cost_fp = { passive = 1.0, blocking = 10.0 }
 cost_fp_sensitivity = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0]
+# Share of spam in real network traffic is unknown and much lower than in the corpus (13.4%, collected from complaints).
+# Costs are re-weighted to these shares; the corpus share is always added.
+spam_share = [0.005, 0.01, 0.05]
+# Candidate business acceptance levels for blocked ham (false positive rate) in blocking mode.
+fpr_targets = [1e-4, 1e-5, 1e-6]
 
 [m]
 # Frozen sentence embeddings + logistic regression; the encoder and C are chosen on validation (PR-AUC).
@@ -61,3 +66,5 @@ encoders = ["sentence-transformers/all-MiniLM-L6-v2", "BAAI/bge-small-en-v1.5"]
 batch_size = 64
 normalize = true
 C_grid = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
+solver = "lbfgs"
+max_iter = 5000

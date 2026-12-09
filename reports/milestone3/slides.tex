@@ -69,7 +69,7 @@
     \midrule
     Ile prawdziwych SMS-ów zablokujemy? & zablokowane na 1 mln prawdziwych SMS-ów & FPR na hamie, precision \\
     Ile spamu zatrzymamy? & \% zatrzymanego spamu & recall spamu \\
-    Ile kosztują wszystkie błędy razem? & koszt na 1000 SMS-ów (FP i FN z wagami) & próg z walidacji wg kosztu \\
+    Ile kosztują wszystkie błędy razem? & koszt na 1000 SMS-ów (FP i FN z wagami, przy realnym udziale spamu) & próg z walidacji wg kosztu \\
     Czy możemy zmieniać politykę bez nowego modelu? & jakość szeregowania & PR-AUC \\
     Czy wytrzyma ruch sieci? & SMS na sekundę, sprzęt & czas inferencji \\
     Czy wytłumaczymy blokadę w reklamacji? & wyjaśnialność & wagi modelu liniowego \\
@@ -237,7 +237,8 @@
         \bottomrule
       \end{tabular}\\[0.5em]
       \textbf{M}: zamrożone embeddingi \texttt{bge-small-en-v1.5} + regresja logistyczna (encoder i \texttt{C} z walidacji).\\[0.4em]
-      P1 vs B1: +1,9 p.p., CI [$-$1,0; +5,2]. Test ma 113 spamów (1 spam $\approx$ 0,9 p.p.), więc pewność daje dopiero CV.
+      P1 vs B1: +1,9 p.p., CI [$-$1,0; +5,2]. Test ma 113 spamów (1 spam $\approx$ 0,9 p.p.), więc pewność daje dopiero CV.\\[0.3em]
+      {\footnotesize Progi z maks.\ F1. W trybach biznesowych (slajdy 11--13) progi wybieramy wg kosztu, więc FP/FN są inne.}
     \end{column}
     \begin{column}{0.48\textwidth}
       \centering
@@ -291,14 +292,15 @@
       „Oznacz” = doręcz z ostrzeżeniem i zgłoś do zespołu nadużyć.
     \end{column}
     \begin{column}{0.46\textwidth}
-      \textbf{0 zablokowanych z 724 to za mało, by obiecać „nigdy”}
+      \textbf{0 zablokowanych to nie „nigdy”} (95\% górna granica)
       \begin{itemize}
-        \item 95\% górna granica: do \textbf{0,41\%} prawdziwych SMS-ów, czyli do \textbf{4100 na milion}
-        \item na tak małym teście nie da się pokazać lepszej gwarancji
+        \item test: 0 z 724 $\to$ do \textbf{0,41\%} (ok.\ 4100 na mln)
+        \item CV: 1 z 4103 $\to$ do \textbf{0,12\%} (ok.\ 1200 na mln)
       \end{itemize}
       \textbf{Rekomendacja wdrożenia}
       \begin{enumerate}
-        \item najpierw tryb pasywny na realnym ruchu: mierzymy FPR
+        \item biznes ustala cel, np.\ $\leq$ 1 na 100 tys.
+        \item tryb pasywny, aż ok.\ \textbf{300 tys.} prawdziwych SMS-ów przejdzie bez błędu (3 / cel)
         \item potem blokowanie tylko w strefie najpewniejszej
       \end{enumerate}
     \end{column}
@@ -309,40 +311,72 @@
   \begin{columns}[T]
     \begin{column}{0.56\textwidth}
       \footnotesize
+      CV 5×5 (25 foldów), próg w każdym foldzie wg kosztu:\\[0.3em]
       \begin{tabular}{lrrr}
         \toprule
-        test & B1 & \textbf{P1} & M \\
+        & B1 & \textbf{P1} & M \\
         \midrule
-        koszt / 1000, pasywny   & 15,5 & \textbf{10,8} & 11,9 \\
-        koszt / 1000, blokujący & 21,5 & \textbf{13,1} & 17,9 \\
-        spam zatrzymany, blokujący  & 84\% & \textbf{90\%} & 87\% \\
-        zablokowane hamy             & 0 & 0 & 0 \\
-        SMS / s (laptop)             & 150 tys. & 85 tys. & 2,4 tys. \\
-        sprzęt                       & CPU & CPU & GPU \\
+        koszt / 1000, pasywny   & 17,2 & \textbf{11,6} & 13,6 \\
+        koszt / 1000, blokujący & 45,6 & \textbf{20,4} & 29,8 \\
+        P1 tańszy (foldy, pas./blok.) & 23\,/\,25 & -- & 16\,/\,14 \\
+        SMS / s (laptop)        & 320 tys. & 160 tys. & 2,3 tys. \\
+        sprzęt                  & CPU & CPU & GPU \\
         \bottomrule
-      \end{tabular}\\[0.5em]
-      Reguła B0r: 59,7 / 1000. Ma tylko progi „$\geq$ 1…4 znaczniki”; ostrzejszy ($\geq$ 2) przepuszcza połowę spamu, więc zostaje przy $\geq$ 1 i blokuje 4 hamy.
+      \end{tabular}\\[0.4em]
+      Wagi FP 1--50: P1 tańszy od B1 w 22--25 z 25 foldów przy każdej wadze.\\[0.3em]
+      Reguła B0r (test): 59,7 / 1000 -- ma tylko progi „$\geq$ 1…4 znaczniki”, więc nie da się jej dostroić.
     \end{column}
     \begin{column}{0.4\textwidth}
       \textbf{Wybór: P1}
       \begin{itemize}
-        \item najniższy koszt w obu trybach i dla każdej wagi FP od 1 do 50
-        \item prosty model liniowy: tani, szybki, wagi da się pokazać przy reklamacji
-        \item M (sieć neuronowa) nie daje lepszej jakości, a jest ~35× wolniejszy i potrzebuje GPU -- \textbf{nie uzasadnia kosztu}
+        \item wyraźnie tańszy od B1 -- prawie w każdym foldzie i przy każdej wadze
+        \item od M średnio tańszy, ale tylko w ok.\ 60\% foldów: \textbf{w koszcie błędów to remis}
+        \item rozstrzyga koszt działania: P1 ok.\ \textbf{70× szybszy}, zwykłe CPU, wagi da się pokazać przy reklamacji
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ile filtr oszczędza przy realnym udziale spamu?}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \small
+      W korpusie spam to 13,4\%, bo zbierano go ze zgłoszeń. W ruchu operatora jest go dużo mniej -- zakładamy 0,5--5\%.
+      Koszt / 1000 SMS-ów (CV, próg dobrany pod dany udział):\\[0.4em]
+      \begin{tabular}{lrrrr}
+        \toprule
+        spam & bez filtra & P1 pas. & P1 blok. & M blok. \\
+        \midrule
+        0,5\% &  5,0 & 1,0 & 3,2 & 1,5 \\
+        1\%   & 10,0 & 1,7 & 4,0 & 2,6 \\
+        5\%   & 50,0 & 6,4 & 9,9 & 12,5 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \small
+      \begin{itemize}
+        \item filtr się opłaca: pasywny P1 obniża koszt o \textbf{80--87\%}, blokujący o 35--80\%
+        \item przy małym udziale spamu koszt zależy głównie od \textbf{kilku zablokowanych prawdziwych SMS-ów}
+        \item M taniej w blokowaniu przy 0,5--1\%? To 5 vs 1 zablokowany ham na 20,5 tys.\ ocen -- szum
+        \item tryb pasywny jest wtedy najtańszy -- kolejny argument, by od niego zacząć
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}{Ograniczenia i plan na Milestone 4}
+  \footnotesize
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \textbf{Ograniczenia}
       \begin{itemize}
         \item Test (113 spamów, 724 hamy) nie wystarcza, by certyfikować blokowanie
-        \item Waga 10 : 1 to założenie, nie dane operatora
+        \item Waga 10 : 1 i udział spamu w ruchu to założenia, nie dane operatora
+        \item Brak dat w zbiorze: nie zmierzymy dryfu w czasie. Zastępczo: test na nowych kampaniach (slajd 10), monitoring w trybie pasywnym
         \item Korpus z 2010--2011, spam brytyjski: wnioski nie przenoszą się wprost na dzisiejszy spam
         \item Encodery i LLM mogły widzieć ten publiczny zbiór
+        \item Reguła 1 SE ustalona w M3, już po teście z M2 -- dlatego pokazujemy też wybór z M2 (P2a+P1+P3: 0,954)
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -351,7 +385,30 @@
         \item LLM: zero-shot i few-shot (przykłady z treningu, prompt na walidacji), surowe odpowiedzi zapisane
         \item Te same miary biznesowe dla LLM: koszt / 1000, FPR, przepustowość, koszt API
         \item $\geq$ 10 błędów na teście: P1 vs M vs LLM
+        \item zapowiedziany eksperyment: n-gramy słowne vs znakowe
       \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Na koniec: czy operatorowi w ogóle opłaca się ten filtr?}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      Patrząc na cel biznesowy z perspektywy operatora, trafiliśmy na \textbf{konflikt interesów}:
+      \begin{itemize}
+        \item spam w danych to głównie wyłudzenia przez numery premium (09xx)
+        \item operator zwykle zatrzymuje część opłaty za takie połączenia i SMS-y
+        \item więc każdy zablokowany spam to też \alert{mniejszy przychód operatora}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Dlaczego mimo to warto}
+      \begin{itemize}
+        \item klient, który stracił pieniądze, dzwoni z reklamacją i odchodzi do konkurencji
+        \item presja regulatora na operatorów, przez których płyną wyłudzenia
+        \item zaufanie do SMS-a to podstawa całej usługi
+      \end{itemize}
+      \textbf{Wniosek:} filtr nie jest źródłem zysku, tylko ochroną klientów i marki -- i tak go trzeba uzasadniać przed zarządem.
     \end{column}
   \end{columns}
 \end{frame}
