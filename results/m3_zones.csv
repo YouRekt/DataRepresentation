@@ -1,0 +1,7 @@
+model,klasa,blokuj,oznacz,doręcz
+B1,spam,95,6,12
+B1,ham,0,1,723
+P1,spam,102,3,8
+P1,ham,0,1,723
+M,spam,98,6,9
+M,ham,0,1,723

@@ -35,3 +35,36 @@ seed = 42
 # Controlled typos on test messages: share of words (>= 3 letters) that get one edit.
 rates = [0.1, 0.2]
 seeds = [0, 1, 2]
+
+# ---- Milestone 3 ----
+
+[cv]
+# Stability: repeated grouped stratified CV on train+val (the test is not touched).
+# Threshold in each outer fold: max F1 on inner out-of-fold scores of the training part.
+n_splits = 5
+repeats = [0, 1, 2, 3, 4]
+inner_splits = 3
+# Final variant: the simplest one whose mean CV F1 is within one standard error of the best.
+selection = "one_se"
+
+[business]
+# Mobile operator, UK, 2010: a network-side SMS filter. Cost of one missed spam = 1.
+# passive: suspected spam is delivered and only reported to the abuse team -> a false alarm costs about as much as a miss.
+# blocking: suspected spam is not delivered -> a lost customer message is much worse than a missed spam.
+cost_fn = 1.0
+cost_fp = { passive = 1.0, blocking = 10.0 }
+cost_fp_sensitivity = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0]
+# Share of spam in real network traffic is unknown and much lower than in the corpus (13.4%, collected from complaints).
+# Costs are re-weighted to these shares; the corpus share is always added.
+spam_share = [0.005, 0.01, 0.05]
+# Candidate business acceptance levels for blocked ham (false positive rate) in blocking mode.
+fpr_targets = [1e-4, 1e-5, 1e-6]
+
+[m]
+# Frozen sentence embeddings + logistic regression; the encoder and C are chosen on validation (PR-AUC).
+encoders = ["sentence-transformers/all-MiniLM-L6-v2", "BAAI/bge-small-en-v1.5"]
+batch_size = 64
+normalize = true
+C_grid = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
+solver = "lbfgs"
+max_iter = 5000

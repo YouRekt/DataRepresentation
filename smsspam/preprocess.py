@@ -4,6 +4,7 @@ Masks are written as `_name_` so B1's default token pattern keeps each one as a 
 token that cannot collide with a real word ("phone" vs "_phone_").
 """
 
+import html
 from collections.abc import Callable
 
 from smsspam import patterns as P
@@ -38,6 +39,22 @@ def squeeze_repeats(text: str) -> str:
     return P.REPEATED_PUNCT.sub(r"\1\1", text)
 
 
+def _cp1252(match) -> str:
+    try:
+        return match[0].encode("latin-1").decode("cp1252")
+    except UnicodeDecodeError:  # 0x81, 0x8d, 0x8f, 0x90, 0x9d have no cp1252 character
+        return " "
+
+
+def decode_artifacts(text: str) -> str:
+    """P4: undo two corpus artifacts found in the EDA.
+
+    HTML entities (`&lt;#&gt;` -> `<#>`, `&amp;` -> `&`) and undecoded cp1252 punctuation
+    (`\x92` -> `’`). After this, B1's tokenizer no longer sees `lt` / `gt` as words.
+    """
+    return P.C1_CONTROL.sub(_cp1252, html.unescape(text))
+
+
 def compose(*transforms: Transform) -> Transform:
     def run(text: str) -> str:
         for t in transforms:
@@ -47,11 +64,14 @@ def compose(*transforms: Transform) -> Transform:
     return run
 
 
-# URLs go first in combinations so digits inside a link are not masked as numbers.
+# In combinations URLs go before numbers, so digits inside a link are not masked as numbers.
 VARIANTS: dict[str, Transform] = {
     "B1": identity,
     "P1": mask_numbers,
     "P2a": mask_urls,
     "P2b": remove_urls,
     "P3": squeeze_repeats,
+    "P4": decode_artifacts,
 }
+# P4 goes first in combinations (it fixes the raw text), then URLs, numbers and repeats.
+ORDER = {"P4": 0, "P2a": 1, "P2b": 1, "P1": 2, "P3": 3}

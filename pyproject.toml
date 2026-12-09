@@ -6,7 +6,9 @@ dependencies = [
     "matplotlib>=3.11.2",
     "numpy>=2.5.4",
     "pandas>=3.1.0",
+    "pyspellchecker>=0.9.1",
     "scikit-learn>=1.9.1",
+    "sentence-transformers>=6.3.0",
 ]
 
 [build-system]
