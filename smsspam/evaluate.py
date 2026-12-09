@@ -49,3 +49,24 @@ def paired_bootstrap(y, pred_a, pred_b, n: int = 2000, seed: int = 42, groups=No
     lo, hi = np.percentile(diff, [2.5, 97.5])
     return {"diff": float(full(pred_b) - full(pred_a)), "ci_low": float(lo), "ci_high": float(hi),
             "p_le_0": float((diff <= 0).mean())}
+
+
+def cost_threshold(y: np.ndarray, score: np.ndarray, cost_fp: float, cost_fn: float = 1.0) -> float:
+    """Threshold with the lowest total cost cost_fp*FP + cost_fn*FN; ties -> the highest threshold."""
+    y, score = np.asarray(y), np.asarray(score)
+    cands = np.unique(np.concatenate([score, [np.inf]]))  # inf = never say spam
+    order = np.argsort(score)
+    s_sorted, y_sorted = score[order], y[order]
+    # For threshold t: predicted spam = score >= t.
+    idx = np.searchsorted(s_sorted, cands, side="left")
+    spam_below = np.concatenate([[0], np.cumsum(y_sorted)])[idx]       # true spam with score < t -> FN
+    ham_below = idx - spam_below
+    fp = (len(y) - y.sum()) - ham_below
+    total = cost_fp * fp + cost_fn * spam_below
+    best = np.flatnonzero(total == total.min()).max()
+    return float(cands[best])
+
+
+def cost_per_1000(y, score, threshold: float, cost_fp: float, cost_fn: float = 1.0) -> float:
+    m = metrics(np.asarray(y), np.asarray(score), threshold)
+    return 1000 * (cost_fp * m["FP"] + cost_fn * m["FN"]) / len(y)

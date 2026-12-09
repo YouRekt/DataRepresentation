@@ -1,0 +1,144 @@
+{
+  "split": "data/splits/split_seed42.csv",
+  "data_sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+  "C_B1": 300.0,
+  "final_variant": "P1",
+  "cv_best_mean_f1": "P2a+P1+P3",
+  "thresholds": {
+    "B1": 0.36138632089981365,
+    "P1": 0.44819239297445806,
+    "P2a": 0.37562040682944514,
+    "P2b": 0.4851683852335673,
+    "P3": 0.36101642223666897,
+    "P4": 0.31096803931826406,
+    "P4+P2a": 0.3467450483150992,
+    "P4+P1": 0.4650776542844177,
+    "P4+P3": 0.3117719243754871,
+    "P2a+P1": 0.4875790560193948,
+    "P2a+P3": 0.37618257778147046,
+    "P1+P3": 0.45133345366589617,
+    "P4+P2a+P1": 0.3767308455232586,
+    "P4+P2a+P3": 0.347228522465391,
+    "P4+P1+P3": 0.46798678803588833,
+    "P2a+P1+P3": 0.4913791483706203,
+    "P4+P2a+P1+P3": 0.3768058168472165,
+    "M": 0.3255598247051239
+  },
+  "m": {
+    "encoder": "BAAI/bge-small-en-v1.5",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "C": 30.0,
+    "device": "mps",
+    "all_revisions": {
+      "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "BAAI/bge-small-en-v1.5": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+    }
+  },
+  "cost_seconds": {
+    "B1": {
+      "fit_s": 0.0221,
+      "predict_s": 0.0054,
+      "n_features": 7171
+    },
+    "P1": {
+      "fit_s": 0.0322,
+      "predict_s": 0.0106,
+      "n_features": 6803
+    },
+    "P2a": {
+      "fit_s": 0.0262,
+      "predict_s": 0.0075,
+      "n_features": 7109
+    },
+    "P2b": {
+      "fit_s": 0.0255,
+      "predict_s": 0.0074,
+      "n_features": 7108
+    },
+    "P3": {
+      "fit_s": 0.0272,
+      "predict_s": 0.0082,
+      "n_features": 7146
+    },
+    "P4": {
+      "fit_s": 0.0212,
+      "predict_s": 0.0057,
+      "n_features": 7170
+    },
+    "P4+P2a": {
+      "fit_s": 0.0264,
+      "predict_s": 0.0078,
+      "n_features": 7108
+    },
+    "P4+P1": {
+      "fit_s": 0.0321,
+      "predict_s": 0.0104,
+      "n_features": 6802
+    },
+    "P4+P3": {
+      "fit_s": 0.0284,
+      "predict_s": 0.0089,
+      "n_features": 7145
+    },
+    "P2a+P1": {
+      "fit_s": 0.0364,
+      "predict_s": 0.012,
+      "n_features": 6744
+    },
+    "P2a+P3": {
+      "fit_s": 0.0334,
+      "predict_s": 0.0107,
+      "n_features": 7084
+    },
+    "P1+P3": {
+      "fit_s": 0.0391,
+      "predict_s": 0.0129,
+      "n_features": 6778
+    },
+    "P4+P2a+P1": {
+      "fit_s": 0.0379,
+      "predict_s": 0.0125,
+      "n_features": 6743
+    },
+    "P4+P2a+P3": {
+      "fit_s": 0.0337,
+      "predict_s": 0.011,
+      "n_features": 7083
+    },
+    "P4+P1+P3": {
+      "fit_s": 0.04,
+      "predict_s": 0.0136,
+      "n_features": 6777
+    },
+    "P2a+P1+P3": {
+      "fit_s": 0.0445,
+      "predict_s": 0.0153,
+      "n_features": 6719
+    },
+    "P4+P2a+P1+P3": {
+      "fit_s": 0.0459,
+      "predict_s": 0.0157,
+      "n_features": 6718
+    },
+    "M": {
+      "fit_s": 0.0025,
+      "encode_train_s": 1.5368,
+      "encode_test_s": 0.3444
+    }
+  },
+  "hardware": {
+    "machine": "arm64",
+    "system": "Darwin",
+    "cpu": "Apple M5 Pro"
+  },
+  "environment": {
+    "python": "3.14.8",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "torch": "2.15.0",
+    "sentence-transformers": "6.3.0",
+    "pyspellchecker": "0.9.1"
+  }
+}

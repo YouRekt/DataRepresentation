@@ -1,0 +1,221 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{polish}
+\setmainfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf,BoldItalicFont=lmsans10-boldoblique.otf]
+\setmonofont{lmmono10-regular.otf}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ham}{HTML}{2A78D6}
+\definecolor{spam}{HTML}{B4451A}
+\definecolor{ink}{HTML}{1B1F24}
+
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{spam}}{}{0em}{}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newtcolorbox{pojecie}[1]{colback=ink!4,colframe=ink!40,boxrule=0.4pt,arc=2pt,
+  left=6pt,right=6pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,coltitle=ink,
+  colbacktitle=ink!12,title={#1},breakable}
+\newtcolorbox{uwaga}{colback=spam!6,colframe=spam!60,boxrule=0.4pt,arc=2pt,
+  left=6pt,right=6pt,top=3pt,bottom=3pt,breakable}
+\newcommand{\pyt}[1]{\par\medskip\textbf{\color{spam}P: #1}\par}
+\newcommand{\odp}{\textbf{O:}~}
+
+
+\begin{document}
+
+{\LARGE\bfseries Milestone 3 -- notatka dla zespołu\par}
+\vspace{2pt}
+{\large Co zrobiliśmy, jak czytać wyniki i o co mogą zapytać\par}
+\vspace{4pt}
+{\small Jerzy Czarnecki, Mateusz Małachowski, Sebastian Rydz, Wojciech Wójcik \quad·\quad 10.12.2026}
+
+\begin{uwaga}
+\textbf{Milestone 3 jest oceniany} (ocena etapowa w tych samych dwóch kategoriach co ocena końcowa: jakość wyników
+i przeprowadzenie eksperymentów). Prowadzący wskaże braki. Każdy z nas musi umieć wyjaśnić metody -- część punktów jest indywidualna.
+\end{uwaga}
+
+\section{Przypomnienie (M1 i M2 w 30 sekund)}
+
+\begin{itemize}
+  \item 5574 SMS-y, 13,4\% spamu, podział 70/15/15 bez przecieku (grupy bliskich duplikatów). Metryka główna: F1 spamu.
+  \item B1 = surowy tekst $\to$ TF-IDF $\to$ regresja logistyczna, \texttt{C} = 300. Na teście F1 0,940.
+  \item P1 maskuje numery i kwoty, P2a/P2b maskuje/usuwa URL, P3 skraca powtórzenia. W M2 P1 wyglądał najlepiej,
+        ale przedział ufności na teście obejmował zero.
+  \item Reguła B0r (spam, gdy jest numer, kwota, kod krótki albo URL) była prawie tak dobra jak B1.
+\end{itemize}
+
+\section{Uwagi prowadzącego i co z nimi zrobiliśmy}
+
+\begin{center}
+\small
+\begin{tabular}{p{6.2cm}p{9.2cm}}
+  \toprule
+  uwaga & odpowiedź w M3 \\
+  \midrule
+  Cel biznesowy na poważnie, przyjąć miarę (operator, rok 2010), tryb agresywny vs pasywny &
+  Scenariusz operatora w UK w 2010, dwa tryby z kosztami błędów, próg dla każdego trybu z walidacji (slajdy 2 i 5) \\
+  Czy próg duplikatów 0,7 jest dobry & Wynik w zależności od podobieństwa rekordu testu do treningu (slajd 6) \\
+  Zastąpić encje HTML i znak windowsowy & Nowy wariant P4 (slajd 3) \\
+  Zastanowić się nad P1+P3 & Walidacja krzyżowa: P3 nie zmienia żadnej predykcji, więc P1+P3 = P1 (slajd 3) \\
+  Czy literówki mogą być zmienną predykcyjną & Analiza słów spoza słownika i eksperyment z dodatkową cechą (slajd 6) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Co zrobiliśmy w M3 (w jednym akapicie)}
+
+Dodaliśmy cel biznesowy i miarę kosztu, wariant P4 i wszystkie połączenia P1--P4 (16 wariantów). Zamiast wybierać na jednej
+walidacji (112 spamów) sprawdziliśmy każdy wariant na \textbf{25 różnych podziałach} train+val i wybraliśmy wariant końcowy
+regułą ustaloną z góry -- wyszedł \textbf{P1}. Zbudowaliśmy model \textbf{M} (gotowe embeddingi zdań + regresja logistyczna).
+Na teście porównaliśmy P1 i M z B1, policzyliśmy koszty w obu trybach i odpowiedzieliśmy na pozostałe uwagi.
+Wszystko jest w \texttt{notebooks/03\_comparison.ipynb} (ok.\ 1 minuty), ustawienia w \texttt{configs/experiments.toml},
+wyniki w \texttt{results/m3\_*}.
+
+\section{Slajd po slajdzie}
+
+\subsection{Slajd 2 -- „Cel biznesowy”}
+
+Zbiór pochodzi z lat 2010--2011 i z Wielkiej Brytanii, więc udajemy operatora z tamtego czasu. Filtr stoi w sieci,
+zanim SMS dotrze do klienta. Dwa rodzaje błędów kosztują różnie:
+\begin{itemize}
+  \item \textbf{FP (fałszywy alarm)} -- ham uznany za spam. W trybie blokującym klient nie dostaje prawdziwej wiadomości.
+  \item \textbf{FN (przepuszczony spam)} -- klient dostaje wyłudzenie typu „zadzwoń pod 0906…” (numer premium = drogie połączenie).
+\end{itemize}
+
+\begin{pojecie}{Dwa tryby działania filtra}
+\textbf{Pasywny} (obserwacja): podejrzany SMS i tak dociera, tylko trafia do raportu. Fałszywy alarm prawie nic nie kosztuje
+-- przyjmujemy koszt FP = FN = 1. \textbf{Blokujący} (agresywny): podejrzany SMS nie dociera. Zgubiona wiadomość klienta jest
+dużo gorsza -- przyjmujemy FP = 10, FN = 1. To \textbf{założenie}, dlatego w notebooku sprawdzamy koszt FP od 1 do 50.
+\end{pojecie}
+
+\begin{pojecie}{Koszt na 1000 SMS-ów i wybór progu}
+Koszt = (koszt FP $\times$ liczba FP + liczba FN) / liczba SMS-ów $\times$ 1000. Model daje prawdopodobieństwo spamu;
+\textbf{próg} decyduje, od kiedy mówimy „spam”. Dla każdego trybu wybieramy na walidacji próg o najmniejszym koszcie.
+Tryb blokujący daje wyższy próg (ostrożniej), więc mniej FP, ale więcej FN.
+\end{pojecie}
+
+\subsection{Slajd 3 -- „Pełne porównanie P1--P4: stabilność na 25 foldach”}
+
+\begin{pojecie}{Powtórzona walidacja krzyżowa (CV 5×5)}
+Łączymy train i val (4737 SMS-ów), dzielimy na 5 części, 5 razy uczymy na 4 częściach i sprawdzamy na piątej. Całość
+powtarzamy 5 razy z innym losowaniem $\Rightarrow$ 25 wyników na wariant. Grupy bliskich duplikatów nigdy nie są po obu stronach.
+\textbf{Test nie bierze w tym udziału}. Próg w każdym foldzie wybieramy wewnętrzną CV na części uczącej (żadnego podglądania
+odłożonej części). Po co: jedna walidacja ma 112 spamów, więc wynik na niej to w dużej mierze szum.
+\end{pojecie}
+
+\textbf{Jak czytać wykres:} kropka = średnia różnica F1 względem B1 z 25 foldów, kreska = $\pm$ 1,96 błędu standardowego (SE).
+Na prawo od zera = lepiej niż B1. Na slajdzie jest 9 najważniejszych wariantów, pełna tabela 16 jest w notebooku.
+\begin{itemize}
+  \item \textbf{P1}: +2,1 p.p., lepszy od B1 w 23 z 25 foldów. \textbf{To najważniejszy wynik M3: efekt P1 jest stabilny.}
+  \item \textbf{P2a}: $-$0,4 p.p. W M2 na jednej walidacji i teście był lekko na plus -- to był szum jednego podziału.
+  \item \textbf{P2b}: $-$1,4 p.p., gorszy w 22 z 25 foldów. Usuwanie linków szkodzi.
+  \item \textbf{P3}: dokładnie 0 -- w żadnym foldzie nie zmienia ani jednej predykcji. Tokenizer B1 i tak pomija interpunkcję,
+        a powtórzone litery są rzadkie.
+  \item \textbf{P4} (nowy): $-$0,2 p.p. Zgodnie z hipotezą: po dekodowaniu \texttt{\&lt;\#\&gt;} model nie widzi słów \texttt{lt}/\texttt{gt},
+        które były skrótem „to ham” (artefakt korpusu NUS). Model jest uczciwszy, wynik minimalnie niższy.
+\end{itemize}
+
+\begin{pojecie}{Reguła jednego błędu standardowego}
+Najlepsze średnie F1 ma P2a+P1+P3 (0,958), ale P1 ma 0,956 -- różnica mniejsza niż jeden SE (0,003). Reguła mówi: weź
+\textbf{najprostszy} wariant, który mieści się w jednym SE od najlepszego. Wygrywa P1 (jeden krok). Regułę wpisaliśmy do
+notebooka i configu \emph{przed} uruchomieniem, więc nie dobieraliśmy jej pod wynik.
+\end{pojecie}
+
+\subsection{Slajd 4 -- „Test: P1 i model M względem B1”}
+
+\begin{pojecie}{Model M -- zamrożone embeddingi}
+\textbf{Embedding} to zamiana zdania na listę liczb (tu 384) tak, żeby zdania o podobnym znaczeniu miały podobne liczby.
+Robi to gotowa sieć neuronowa (\emph{encoder}) wytrenowana przez kogoś innego na ogromnych tekstach. \textbf{Zamrożone} =
+nie zmieniamy sieci, tylko używamy jej wyników jako cech dla regresji logistycznej. Sprawdziliśmy dwa encodery
+(\texttt{all-MiniLM-L6-v2} i \texttt{bge-small-en-v1.5}); na walidacji wygrał bge-small z \texttt{C} = 30.
+Dokładne wersje (hash) obu modeli są w \texttt{results/m3\_meta.json}.
+\end{pojecie}
+
+\begin{itemize}
+  \item P1: F1 0,959, M: 0,956, B1: 0,940. M i P1 są praktycznie równe (różnica $-$0,3 p.p., przedział [$-$3,0; +2,4]).
+  \item M ma najlepszy ranking (PR-AUC 0,985), ale przy progu z maks.\ F1 robi więcej fałszywych alarmów (5 vs 1).
+  \item \textbf{Czy M uzasadnia koszt?} Na razie nie: nie bije P1, a potrzebuje sieci neuronowej (kodowanie treningu ok.\ 1,6 s
+        na GPU laptopa vs 0,03 s treningu P1 na CPU; dla operatora w 2010 r. różnica byłaby ogromna).
+  \item Na samym teście żaden zysk nie jest „pewny” (przedziały obejmują 0), bo test ma tylko 113 spamów. Dlatego opieramy się
+        na CV: tam P1 wygrywa w 92\% foldów.
+\end{itemize}
+
+\subsection{Slajd 5 -- „Koszty błędów”}
+
+\begin{itemize}
+  \item W trybie pasywnym P1 robi 10,8 błędu na 1000 SMS-ów, B1 15,5.
+  \item W trybie blokującym wszystkie modele wybierają próg z 0 fałszywych alarmów na teście; P1 przepuszcza 11 spamów,
+        M 15, B1 18. Reguła B0r nie ma progu, więc jej 4 FP $\times$ 10 dają najgorszy wynik (59,7).
+  \item Ranking się nie zmienia dla kosztu FP od 1 do 50 -- wniosek nie zależy od naszego założenia 10 : 1.
+  \item \textbf{Rekomendacja:} P1 w trybie blokującym: 0 zablokowanych prawdziwych wiadomości, 90\% spamu zatrzymane.
+\end{itemize}
+
+\subsection{Slajd 6 -- „Odpowiedzi na uwagi z M1 i M2”}
+
+\textbf{Próg duplikatów.} Liczymy F1 tylko na SMS-ach z testu, które są do treningu podobne mniej niż t. Im mniejsze t, tym
+„nowsze” wiadomości. Wynik spada (B1: 0,940 $\to$ 0,854 przy t = 0,3), czyli część wyniku to rozpoznawanie znanych kampanii.
+Ale przewaga P1 nad B1 \textbf{rośnie} na nowych wiadomościach (+1,9 $\to$ +4,9 p.p.) -- maska \texttt{\_phone\_} działa
+także dla numerów, których model nigdy nie widział. Próg 0,7 przy podziale jest poprawny (w teście nie ma rekordu
+z podobieństwem $\geq$ 0,7), a wynik na nowych wiadomościach raportujemy osobno.
+
+\textbf{Literówki jako cecha.} Policzyliśmy, jaki odsetek słów w SMS-ie nie występuje w słowniku angielskim. Spam ma go więcej
+(mediana 10\% vs 5,6\%), różnica jest istotna statystycznie (test Manna-Whitneya), ale to głównie skróty i nazwy
+(\texttt{txt}, \texttt{ur}, nazwy firm), a nie prawdziwe literówki. Dodanie tej liczby jako cechy do B1 i P1 zmienia wynik
+o $\pm$1 SMS -- TF-IDF już widzi te same słowa. Nie dodajemy jej.
+
+\textbf{Odporność na literówki} (celowo psujemy 20\% słów w teście): B1 0,917, P1 0,948, M 0,953. Embeddingi są najodporniejsze,
+P1 blisko, bo maski działają na cyfrach, których literówki nie ruszają.
+
+\section{Niewygodne pytania (i co odpowiedzieć)}
+
+\pyt{Dlaczego CV na train+val, skoro w M2 wybieraliście na walidacji?}
+\odp „Jedna walidacja (112 spamów) dawała remisy i szum -- P2a wyglądał na plus, a w CV jest na minus. CV daje 25 ocen
+i nadal nie dotyka testu.”
+
+\pyt{Test widzieliście już w M2. Czy wybór P1 nie jest dopasowany do testu?}
+\odp „Regułę wyboru (jeden SE, najprostszy wariant) ustaliliśmy przed uruchomieniem CV i stosujemy ją tylko do wyników CV.
+Test nie wchodzi do tej decyzji.”
+
+\pyt{Foldy z powtórzeń się pokrywają. Ten SE jest wiarygodny?}
+\odp „Jest raczej zaniżony, bo foldy nie są niezależne. Dlatego mówimy też o odsetku foldów, w których wariant wygrywa
+(92\% dla P1), a to jest mniej wrażliwe na tę wadę.”
+
+\pyt{M nie wygrywa z P1. Czy to porażka?}
+\odp „Regulamin pyta, czy mocniejszy model uzasadnia koszt. Dla tego zbioru: nie -- jedna dobra reguła przetwarzania
+daje tyle samo co sieć neuronowa. M jest za to odporniejszy na literówki i ma lepszy ranking.”
+
+\pyt{Czy encoder mógł widzieć ten zbiór?}
+\odp „Mógł -- zbiór jest publiczny od 2011 r., a encodery uczono na tekstach z internetu. Nie da się tego wykluczyć;
+omówimy w M4 razem z LLM.”
+
+\pyt{Skąd koszt 10 : 1?}
+\odp „To założenie, nie dane operatora. Dlatego pokazujemy koszty od 1 do 50 -- kolejność modeli się nie zmienia.”
+
+\pyt{Embeddingi i regresja są losowe? Regulamin wymaga 3 uruchomień.}
+\odp „Nie są: encoder w trybie predykcji i solver regresji dają zawsze to samo. Sprawdziliśmy, kodując walidację dwa razy --
+różnica dokładnie 0.”
+
+\textbf{Definicje do przećwiczenia:} walidacja krzyżowa i po co grupy; błąd standardowy; reguła jednego SE; embedding,
+„zamrożony” encoder; koszt FP/FN i jak od niego zależy próg; PR-AUC.
+
+\section{Do zrobienia przed prezentacją}
+\begin{enumerate}
+  \item Ustalić, kto mówi który slajd (mamy 5 merytorycznych + plan).
+  \item Przeczytać ramki „Reguła jednego SE” i „Dwa tryby” -- najbardziej prawdopodobne pytania.
+  \item Ustalić z prowadzącym LLM do M4 (model, limit API albo model lokalny) -- bez tego nie zaczniemy M4.
+\end{enumerate}
+
+\vfill
+{\small\color{ink!60} Liczby pochodzą z \texttt{notebooks/03\_comparison.ipynb} oraz plików \texttt{results/m3\_*}.}
+
+\end{document}

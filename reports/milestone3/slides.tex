@@ -1,0 +1,190 @@
+% Milestone 3 slides. Build: tectonic reports/milestone3/slides.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction]{metropolis}
+\usepackage{polyglossia}
+\setmainlanguage{polish}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+% Same hues as the EDA figures: ham = blue, spam = orange.
+\definecolor{ham}{HTML}{2A78D6}
+\definecolor{spam}{HTML}{EB6834}
+\definecolor{spamtext}{HTML}{B4451A}
+\definecolor{ink}{HTML}{1B1F24}
+\setbeamercolor{frametitle}{bg=ink}
+\setbeamercolor{progress bar}{fg=spam,bg=ink!20}
+\setbeamercolor{title separator}{fg=spam}
+\setbeamercolor{alerted text}{fg=spamtext}
+\setbeamercolor{block title}{bg=ink!10,fg=ink}
+\setbeamercolor{block body}{bg=ink!4}
+
+\newcommand{\ham}{\textcolor{ham}{\textbf{ham}}}
+\newcommand{\spam}{\textcolor{spamtext}{\textbf{spam}}}
+
+\title{Wykrywanie spamu w wiadomościach SMS}
+\subtitle{Milestone 3}
+\author{Jerzy Czarnecki \and Mateusz Małachowski \and Sebastian Rydz \and Wojciech Wójcik}
+\date{10.12.2026}
+
+\begin{document}
+
+
+\maketitle
+
+\begin{frame}{Cel biznesowy: filtr SMS u operatora, Wielka Brytania 2010}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{itemize}
+        \item Zbiór pochodzi z lat 2010--2011: brytyjskie numery premium 09xx, kwoty w £ i pensach
+        \item Filtr działa w sieci operatora, zanim SMS dotrze do klienta
+        \item Niewykryty spam to wyłudzenie pieniędzy klienta; zablokowany ham to utracona wiadomość i reklamacja
+        \item Miara wdrożeniowa: \textbf{koszt na 1000 SMS-ów}, próg dla każdego trybu z walidacji
+        \item Do porównania wariantów zostaje F1 spamu (wymóg tematu)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{tabular}{p{1.8cm}p{2.6cm}rr}
+        \toprule
+        tryb & co się dzieje & FP & FN \\
+        \midrule
+        \textbf{pasywny} & SMS dociera, trafia do raportu zespołu nadużyć & 1 & 1 \\[0.3em]
+        \textbf{blokujący} & SMS nie dociera do klienta & 10 & 1 \\
+        \bottomrule
+      \end{tabular}\\[0.6em]
+      FP = zablokowany ham, FN = przepuszczony spam.\\
+      10 : 1 to założenie, więc sprawdzamy koszt FP od 1 do 50.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Pełne porównanie P1--P4: stabilność na 25 foldach}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{fig_cv_delta.png}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      CV 5×5 na train+val, grupy duplikatów razem, test nietknięty. Ten sam model i \texttt{C}.
+      \begin{itemize}
+        \item \textbf{P1} +2,1 p.p., lepszy w 23/25 foldów
+        \item \textbf{P2a} $-$0,4 (w M2 +0,5 to był szum)
+        \item \textbf{P2b} $-$1,4, gorszy w 22/25
+        \item \textbf{P3} 0 -- identyczne predykcje
+        \item \textbf{P4} (nowy: encje HTML, cp1252) $-$0,2: model traci skrót \texttt{lt}/\texttt{gt} $\to$ ham
+      \end{itemize}
+      \textbf{Reguła wyboru} (ustalona z góry): najprostszy wariant w zasięgu 1 SE od najlepszego $\Rightarrow$
+      \alert{P1}. P1+P3 i P2a+P1+P3 nie są od niego istotnie lepsze.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Test: P1 i model M względem B1}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{tabular}{lrrrr}
+        \toprule
+        test & F1 & PR-AUC & FP & FN \\
+        \midrule
+        B0r (reguła) & 0,936 & 0,915 & 4 & 10 \\
+        B1           & 0,940 & 0,980 & 1 & 12 \\
+        \textbf{P1}  & \textbf{0,959} & 0,982 & 1 & 8 \\
+        M            & 0,956 & \textbf{0,985} & 5 & 5 \\
+        \bottomrule
+      \end{tabular}\\[0.6em]
+      \textbf{M}: zamrożone embeddingi \texttt{bge-small-en-v1.5} + regresja logistyczna; encoder (z 2) i \texttt{C} wybrane na walidacji.\\[0.4em]
+      P1 vs B1: +1,9 p.p., CI [$-$1,0; +5,2]. M vs P1: $-$0,3 p.p., CI [$-$3,0; +2,4].
+      Test (113 spamów) jest za mały na pewność, CV pokazuje, że efekt P1 jest stabilny.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{fig_test_delta.png}\\[0.3em]
+      {\small Koszt: M koduje trening ok.\ 1,6 s na GPU laptopa, P1 trenuje się 0,03 s na CPU.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Koszty błędów: P1 najtańszy w obu trybach}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{tabular}{llrrr}
+        \toprule
+        tryb & model & FP & FN & koszt / 1000 \\
+        \midrule
+        pasywny   & B0r & 4 & 10 & 16,7 \\
+                  & B1  & 1 & 12 & 15,5 \\
+                  & \textbf{P1} & 1 & 8 & \textbf{10,8} \\
+                  & M   & 1 & 9  & 11,9 \\
+        \midrule
+        blokujący & B0r & 4 & 10 & 59,7 \\
+                  & B1  & 0 & 18 & 21,5 \\
+                  & \textbf{P1} & 0 & 11 & \textbf{13,1} \\
+                  & M   & 0 & 15 & 17,9 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}
+        \item W trybie blokującym każdy model wybiera próg bez fałszywych alarmów; różnią się tym, ile spamu przepuszczą
+        \item Reguła nie ma progu do przesunięcia, więc 4 FP kosztują ją najwięcej
+        \item Kolejność P1 $\leq$ M $<$ B1 nie zmienia się dla kosztu FP od 1 do 50
+        \item \textbf{Rekomendacja:} P1 w trybie blokującym -- 0 zablokowanych hamów, 90\% spamu zatrzymane
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Odpowiedzi na uwagi z M1 i M2}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Czy próg duplikatów 0,7 jest dobry?}\\
+      F1 tylko na rekordach testu o podobieństwie do treningu $<$ t:\\[0.3em]
+      \begin{tabular}{lrrrr}
+        \toprule
+        t & SMS & B1 & P1 & M \\
+        \midrule
+        0,3 & 408 & 0,854 & 0,903 & 0,900 \\
+        0,5 & 717 & 0,902 & 0,934 & 0,931 \\
+        0,7 & 837 & 0,940 & 0,959 & 0,956 \\
+        \bottomrule
+      \end{tabular}\\[0.3em]
+      Nowe wiadomości są trudniejsze, ale przewaga P1 nad B1 rośnie (+1,9 $\to$ +4,9 p.p.). Raportujemy oba wyniki.
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{Encje HTML i znak cp1252} $\to$ wariant P4: zgodnie z H4 lekki spadek F1, model mniej zależy od artefaktu korpusu.\\[0.6em]
+      \textbf{Czy literówki mogą być cechą?} Spam ma więcej słów spoza słownika (mediana 10\% vs 5,6\%,
+      p $\approx$ 10$^{-20}$), ale to skróty i nazwy (\texttt{txt}, \texttt{ur}). Jako dodatkowa cecha nie zmienia wyniku
+      (±1 SMS) -- TF-IDF już widzi te słowa.\\[0.6em]
+      \textbf{P1+P3?} W CV P3 nie zmienia żadnej predykcji, więc P1+P3 = P1.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Braki i plan na Milestone 4}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Braki i ograniczenia}
+      \begin{itemize}
+        \item Na teście żaden zysk nie jest istotny -- 113 spamów to za mało; opieramy się na CV
+        \item Foldy z powtórzeń CV nie są niezależne, więc SE jest raczej zaniżony
+        \item Koszt 10 : 1 to założenie, nie dane operatora
+        \item M może znać zbiór z pretreningu (publiczny od 2011)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Plan M4}
+      \begin{itemize}
+        \item LLM: zero-shot i few-shot (przykłady z treningu, prompt na walidacji), surowe odpowiedzi zapisane
+        \item $\geq$ 10 błędów na teście: P1 vs M vs LLM
+        \item Wspólna tabela jakości, kosztów i czasów
+      \end{itemize}
+      \vspace{0.6em}
+      Odporność na literówki (20\% słów): B1 0,917, P1 0,948, M 0,953.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
