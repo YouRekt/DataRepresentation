@@ -522,7 +522,13 @@ to ograniczenie. Dlatego pokazujemy wynik obu wariantów (i wszystkich innych w 
 \emph{Few-shot} = dajemy mu kilka przykładów z treningu. Treść pytania (\emph{prompt}) dobieramy na walidacji. Zapisujemy
 każdą odpowiedź, żeby dało się to sprawdzić.
 
-\begin{cytat}Te same miary biznesowe dla LLM: koszt / 1000, FPR, przepustowość, koszt API\end{cytat}
+\begin{cytat}Jev (TypeSafe AI): zamiast tekstu zwraca typowaną decyzję z prawdopodobieństwem (pytanie Choice: spam / ham) -- pasuje do naszych progów, trzech stref i kosztów bez parsowania odpowiedzi\end{cytat}
+\pl zwykły LLM odpowiada tekstem („To wygląda na spam, ponieważ…”), który trzeba przerobić na decyzję. Jev to model firmy TypeSafe AI,
+któremu zadajemy pytanie z gotowymi odpowiedziami do wyboru (spam albo ham), a on zwraca wybór i prawdopodobieństwo każdej opcji.
+Prawdopodobieństwo to dokładnie to, czego potrzebujemy: tak jak dla P1 i M możemy na nim przesuwać próg, ustawić trzy strefy i policzyć
+koszt. Sprawdzimy też \emph{kalibrację} -- czy „90\% spam” rzeczywiście oznacza spam w ok.\ 9 na 10 przypadków.
+
+\begin{cytat}Te same miary biznesowe dla LLM i Jev: koszt / 1000, FPR, przepustowość, koszt API; dla Jev także kalibracja prawdopodobieństw\end{cytat}
 \pl LLM ocenimy tak samo jak P1 i M -- po kosztach błędów, zablokowanych prawdziwych SMS-ach, szybkości i cenie za użycie.
 
 \begin{cytat}$\geq$ 10 błędów na teście: P1 vs M vs LLM\end{cytat}

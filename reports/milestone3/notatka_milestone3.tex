@@ -270,7 +270,12 @@ koszt = 1000 · udział spamu.
 \subsection{Slajd 14 -- ograniczenia i plan M4}
 Ograniczenia biznesowe: test nie wystarcza, by certyfikować blokowanie; waga 10 : 1 i udział spamu w ruchu to założenia; zbiór nie ma
 dat, więc nie zmierzymy dryfu kampanii w czasie (zastępczo: F1 tylko na SMS-ach testu mało podobnych do treningu, czyli „nowych” dla modelu -- slajd 10, przy podobieństwie $<$ 0,3 B1 spada do 0,854, P1 do 0,903; po wdrożeniu monitoring w trybie pasywnym).
-Plan: LLM oceniony tymi samymi miarami biznesowymi.
+Plan: LLM oceniony tymi samymi miarami biznesowymi, a obok niego \textbf{Jev} (TypeSafe AI, \url{https://typesafe.ai}). To model, który
+nie generuje tekstu, tylko odpowiada na pytanie o z góry zdefiniowanej strukturze -- u nas pytanie typu \emph{Choice} (spam / ham) -- i zwraca
+decyzję z prawdopodobieństwami. Dla nas to wygodne, bo prawdopodobieństwo działa jak wynik naszych modeli: da się na nim ustawić próg,
+trzy strefy i policzyć koszt, bez parsowania tekstowej odpowiedzi LLM. Sprawdzimy też, czy te prawdopodobieństwa są dobrze skalibrowane
+(producent twierdzi, że tak -- to do weryfikacji na naszych danych). Dostęp przez API (\texttt{typesafe-sdk}, klucz z konsoli,
+wersja early access); jak przy LLM -- koszt API, czas i możliwy kontakt modelu z publicznym zbiorem.
 
 \subsection{Slajd 15 -- „Na koniec: czy operatorowi w ogóle opłaca się ten filtr?”}
 Anegdota, którą warto opowiedzieć z uśmiechem: przyglądając się celowi biznesowemu z perspektywy operatora, trafiliśmy na konflikt
