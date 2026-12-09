@@ -248,7 +248,7 @@ liczymy na foldzie odłożonym. Tam fałszywe alarmy się zdarzają, więc waga 
   \item \textbf{Wybór: P1.} Skoro w koszcie błędów jest remis, rozstrzyga koszt działania i wyjaśnialność.
 \end{itemize}
 
-\subsection{Slajd 13 -- „Ile filtr oszczędza przy realnym udziale spamu?”}
+\subsection{Slajd 13 -- „O ile filtr zmniejsza szkody przy realnym udziale spamu?”}
 
 \begin{pojecie}{Udział spamu w korpusie a w sieci}
 W korpusie spam to 13,4\%, bo zbierano go ze zgłoszeń klientów. W ruchu operatora spamu jest dużo mniej (dokładnej liczby nie znamy,
@@ -258,7 +258,10 @@ koszt = 1000 · udział spamu.
 \end{pojecie}
 
 \begin{itemize}
-  \item \textbf{Filtr się opłaca}: P1 w trybie pasywnym obniża koszt o 80--87\% (np.\ przy 1\% spamu: 1,7 zamiast 10), w blokującym
+  \item \textbf{Co to jest „koszt”}: punkty karne, nie pieniądze -- przepuszczony spam 1, zablokowany prawdziwy SMS 10, oznaczony 1.
+        Przykład przy 1\% spamu (1000 SMS-ów = 10 spamów): bez filtra 10 pkt; P1 blokujący przepuszcza ok.\ 1,6 spamu i blokuje ok.\ 0,24
+        prawdziwego SMS-a: 1,6 + 0,24 · 10 = 4,0 pkt. Na prezentacji mówimy „zmniejsza szkody”, nie „oszczędza funty”.
+  \item \textbf{Filtr zmniejsza szkody}: P1 w trybie pasywnym obniża koszt o 80--87\% (np.\ przy 1\% spamu: 1,7 zamiast 10), w blokującym
         o 35--80\% (4,0 zamiast 10 przy 1\%).
   \item \textbf{Im mniej spamu, tym ważniejsze są zablokowane prawdziwe SMS-y}: przy 0,5\% spamu jeden zablokowany ham przy wadze 10
         kosztuje tyle co 10 przepuszczonych spamów, a spamu prawie nie ma.

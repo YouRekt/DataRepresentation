@@ -462,11 +462,16 @@ zwykłym komputerze, jest ok.\ 70 razy szybszy, a przy reklamacji da się pokaza
 „kolejkę” (PR-AUC 0,985 vs 0,982) i jest odporniejszy na literówki, ale to nie przekłada się na niższy koszt.
 
 % =====================================================================
-\section{Slajd 13 -- Ile filtr oszczędza przy realnym udziale spamu?}
+\section{Slajd 13 -- O ile filtr zmniejsza szkody przy realnym udziale spamu?}
 
 \begin{cytat}W korpusie spam to 13,4\%, bo zbierano go ze zgłoszeń. W ruchu operatora jest go dużo mniej -- zakładamy 0,5--5\%.\end{cytat}
 \pl autorzy zbioru specjalnie zbierali spam (ze zgłoszeń na forum), więc jest go w danych dużo. W prawdziwej sieci większość SMS-ów to
 zwykłe wiadomości. Dokładnej liczby nie znamy, więc sprawdzamy trzy założenia.
+
+\begin{cytat}Koszt = punkty karne, nie funty: przepuszczony spam 1, prawdziwy SMS zablokowany 10 (oznaczony 1).\end{cytat}
+\pl „koszt” to nie pieniądze. Każdy błąd filtra dostaje punkty: przepuszczony spam 1, zablokowany prawdziwy SMS 10, a w trybie
+pasywnym prawdziwy SMS z niepotrzebnym ostrzeżeniem 1. Jednostką jest więc „jeden spam, który doszedł do klienta”. Funtów nie liczymy,
+bo nie znamy ani ceny zgubionego SMS-a, ani straty klienta na spamie.
 
 \begin{cytat}Koszt / 1000 SMS-ów (CV, próg dobrany pod dany udział): tabela bez filtra / P1 pas. / P1 blok. / M blok.\end{cytat}
 \pl wzór: koszt = 1000 · (waga FP · odsetek zablokowanych hamów · udział hamu + odsetek przepuszczonego spamu · udział spamu).
@@ -474,7 +479,7 @@ zwykłe wiadomości. Dokładnej liczby nie znamy, więc sprawdzamy trzy założe
 czyli o 83\% mniej niż bez filtra.\\
 \skad \texttt{03\_comparison}, sekcja 8; \texttt{results/m3\_spam\_share\_costs.csv}.
 
-\begin{cytat}filtr się opłaca: pasywny P1 obniża koszt o 80--87\%, blokujący o 35--80\%\end{cytat}
+\begin{cytat}filtr zmniejsza szkody: pasywny P1 o 80--87\%, blokujący o 35--80\% (bez filtra cały spam dochodzi)\end{cytat}
 \pl przy każdym założonym udziale spamu filtr wyraźnie zmniejsza koszt błędów. Tryb blokujący oszczędza mniej, bo każdy
 zablokowany prawdziwy SMS jest drogi.
 

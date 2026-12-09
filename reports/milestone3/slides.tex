@@ -337,12 +337,13 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Ile filtr oszczędza przy realnym udziale spamu?}
+\begin{frame}{O ile filtr zmniejsza szkody przy realnym udziale spamu?}
   \begin{columns}[T]
     \begin{column}{0.55\textwidth}
       \small
       W korpusie spam to 13,4\%, bo zbierano go ze zgłoszeń. W ruchu operatora jest go dużo mniej -- zakładamy 0,5--5\%.
-      Koszt / 1000 SMS-ów (CV, próg dobrany pod dany udział):\\[0.4em]
+      \textbf{Koszt} = punkty karne, nie funty: przepuszczony spam 1, prawdziwy SMS zablokowany 10 (oznaczony 1).
+      Na 1000 SMS-ów (CV, próg dobrany pod dany udział):\\[0.4em]
       \begin{tabular}{lrrrr}
         \toprule
         spam & bez filtra & P1 pas. & P1 blok. & M blok. \\
@@ -356,7 +357,7 @@
     \begin{column}{0.41\textwidth}
       \small
       \begin{itemize}
-        \item filtr się opłaca: pasywny P1 obniża koszt o \textbf{80--87\%}, blokujący o 35--80\%
+        \item filtr zmniejsza szkody: pasywny P1 o \textbf{80--87\%}, blokujący o 35--80\% (bez filtra cały spam dochodzi)
         \item przy małym udziale spamu koszt zależy głównie od \textbf{kilku zablokowanych prawdziwych SMS-ów}
         \item M taniej w blokowaniu przy 0,5--1\%? To 5 vs 1 zablokowany ham na 20,5 tys.\ ocen -- szum
         \item tryb pasywny jest wtedy najtańszy -- kolejny argument, by od niego zacząć
