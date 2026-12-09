@@ -214,8 +214,12 @@ SMS-ów model by zablokował; (2) gdy na dużej próbce FPR jest akceptowalny, w
 
 \begin{itemize}
   \item \textbf{Koszt błędów}: P1 jest najtańszy w obu trybach (10,8 i 13,1 na 1000 SMS-ów) i dla każdej wagi FP od 1 do 50.
-  \item \textbf{Reguła B0r} (prawie tak dobra jak B1 w F1) wypada najgorzej w trybie blokującym (59,7), bo nie ma progu do
-        przesunięcia i blokuje 4 hamy. Wniosek biznesowy: potrzebujemy modelu z ciągłym wynikiem, a nie reguły tak/nie.
+  \item \textbf{Reguła B0r} (prawie tak dobra jak B1 w F1) wypada najgorzej w trybie blokującym (59,7). Jej „wynik” to liczba
+        znaczników (0--4), więc ma tylko cztery możliwe progi. Na walidacji próg $\geq$ 1 daje 3 zablokowane hamy i 17 przepuszczonych
+        spamów (koszt 3·10 + 17 = 47), a ostrzejszy $\geq$ 2 -- 0 hamów, ale aż 54 przepuszczone spamy (koszt 54). Zostaje więc
+        $\geq$ 1, który na teście blokuje 4 hamy: (4·10 + 10) / 837 · 1000 = 59,7. Model ma ciągły wynik, więc próg można przesunąć
+        o mały krok -- P1 w tym trybie blokuje 0 hamów i przepuszcza 11 spamów (13,1). Wniosek biznesowy: potrzebujemy modelu
+        z ciągłym wynikiem, który da się dostroić do polityki operatora, a nie reguły tak/nie.
   \item \textbf{Koszt działania}: P1 obsługuje ok.\ 85 tys.\ SMS/s na jednym CPU laptopa, M ok.\ 2,4 tys./s i tylko na GPU.
         To pomiar na laptopie, więc rząd wielkości, ale różnica ~35× przy tej samej jakości przesądza sprawę.
   \item \textbf{Wyjaśnialność}: w P1 każde słowo i maska mają wagę -- przy reklamacji da się pokazać, że wiadomość zablokowano
