@@ -34,7 +34,7 @@
 
 \maketitle
 
-% ---------------- CZĘŚĆ BIZNESOWA ----------------
+% ---------------- CEL BIZNESOWY ----------------
 
 \begin{frame}{Cel biznesowy: filtr spamu u operatora, Wielka Brytania 2010}
   \begin{columns}[T]
@@ -100,66 +100,7 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Polityka trzech stref i czego nie wiemy}
-  \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \small
-      Progi z walidacji: blokuj przy koszcie FP = 10, oznacz przy FP = 1. Test, model P1:\\[0.4em]
-      \begin{tabular}{lrrr}
-        \toprule
-        & blokuj & oznacz & doręcz \\
-        \midrule
-        spam (113) & 102 & 3 & 8 \\
-        ham (724)  & 0 & 1 & 723 \\
-        \bottomrule
-      \end{tabular}\\[0.5em]
-      „Oznacz” = doręcz z ostrzeżeniem i zgłoś do zespołu nadużyć.
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \textbf{0 zablokowanych z 724 to za mało, by obiecać „nigdy”}
-      \begin{itemize}
-        \item 95\% górna granica: do \textbf{0,41\%} prawdziwych SMS-ów, czyli do \textbf{4100 na milion}
-        \item na tak małym teście nie da się pokazać lepszej gwarancji
-      \end{itemize}
-      \textbf{Rekomendacja wdrożenia}
-      \begin{enumerate}
-        \item najpierw tryb pasywny na realnym ruchu: mierzymy FPR
-        \item potem blokowanie tylko w strefie najpewniejszej
-      \end{enumerate}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Opłacalność: który model wdrożyć?}
-  \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \footnotesize
-      \begin{tabular}{lrrr}
-        \toprule
-        test & B1 & \textbf{P1} & M \\
-        \midrule
-        koszt / 1000, pasywny   & 15,5 & \textbf{10,8} & 11,9 \\
-        koszt / 1000, blokujący & 21,5 & \textbf{13,1} & 17,9 \\
-        spam zatrzymany, blokujący  & 84\% & \textbf{90\%} & 87\% \\
-        zablokowane hamy             & 0 & 0 & 0 \\
-        SMS / s (laptop)             & 150 tys. & 85 tys. & 2,4 tys. \\
-        sprzęt                       & CPU & CPU & GPU \\
-        \bottomrule
-      \end{tabular}\\[0.5em]
-      Reguła B0r: w trybie blokującym 59,7 / 1000 -- nie ma progu do przesunięcia, więc blokuje 4 hamy.
-    \end{column}
-    \begin{column}{0.4\textwidth}
-      \textbf{Wybór: P1}
-      \begin{itemize}
-        \item najniższy koszt w obu trybach i dla każdej wagi FP od 1 do 50
-        \item prosty model liniowy: tani, szybki, wagi da się pokazać przy reklamacji
-        \item M (sieć neuronowa) nie daje lepszej jakości, a jest ~35× wolniejszy i potrzebuje GPU -- \textbf{nie uzasadnia kosztu}
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ---------------- CZĘŚĆ TECHNICZNA ----------------
+% ---------------- JAK DO TEGO DOSZLIŚMY (M1-M3) ----------------
 
 \begin{frame}{M1: dane i podział bez przecieku}
   \begin{columns}[T]
@@ -213,7 +154,7 @@
       \textbf{0,7--0,8: nadal ten sam spam} -- szablon z innym numerem lub kwotą („URGENT! You have won a £800 prize… call 09…”), więc musi być w jednej grupie.\\[0.4em]
       \textbf{Poniżej 0,7: łączą się hamy z jedną wspólną frazą} -- „Good morning princess! Happy New Year!” i „…Have a great day!”. To różne wiadomości, nie duplikaty.\\[0.4em]
       \textbf{Na żadnym progu nie łączymy hamu ze spamem}, więc grupowanie nie miesza etykiet.\\[0.4em]
-      \textbf{Sprawdzenie (M3):} w teście 0 SMS-ów z podobieństwem $\geq$ 0,7 do treningu. Kampanie w paśmie 0,5--0,7 trochę podbijają wynik, więc raportujemy też test bez nich (slajd 12).
+      \textbf{Sprawdzenie (M3):} w teście 0 SMS-ów z podobieństwem $\geq$ 0,7 do treningu. Kampanie w paśmie 0,5--0,7 trochę podbijają wynik, więc raportujemy też test bez nich (slajd 10).
     \end{column}
   \end{columns}
 \end{frame}
@@ -328,6 +269,67 @@
       (\texttt{txt}, \texttt{ur}). Jako cecha: $\pm$1 SMS -- nie dodajemy.\\[0.5em]
       \textbf{P1+P3?} P3 nie zmienia żadnej predykcji, więc P1+P3 = P1.\\[0.5em]
       \textbf{Odporność na literówki} (20\% słów): B1 0,917, P1 0,948, M 0,953.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------- DECYZJA BIZNESOWA ----------------
+
+\begin{frame}{Polityka trzech stref i czego nie wiemy}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      Progi z walidacji: blokuj przy koszcie FP = 10, oznacz przy FP = 1. Test, model P1:\\[0.4em]
+      \begin{tabular}{lrrr}
+        \toprule
+        & blokuj & oznacz & doręcz \\
+        \midrule
+        spam (113) & 102 & 3 & 8 \\
+        ham (724)  & 0 & 1 & 723 \\
+        \bottomrule
+      \end{tabular}\\[0.5em]
+      „Oznacz” = doręcz z ostrzeżeniem i zgłoś do zespołu nadużyć.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{0 zablokowanych z 724 to za mało, by obiecać „nigdy”}
+      \begin{itemize}
+        \item 95\% górna granica: do \textbf{0,41\%} prawdziwych SMS-ów, czyli do \textbf{4100 na milion}
+        \item na tak małym teście nie da się pokazać lepszej gwarancji
+      \end{itemize}
+      \textbf{Rekomendacja wdrożenia}
+      \begin{enumerate}
+        \item najpierw tryb pasywny na realnym ruchu: mierzymy FPR
+        \item potem blokowanie tylko w strefie najpewniejszej
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Opłacalność: który model wdrożyć?}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{tabular}{lrrr}
+        \toprule
+        test & B1 & \textbf{P1} & M \\
+        \midrule
+        koszt / 1000, pasywny   & 15,5 & \textbf{10,8} & 11,9 \\
+        koszt / 1000, blokujący & 21,5 & \textbf{13,1} & 17,9 \\
+        spam zatrzymany, blokujący  & 84\% & \textbf{90\%} & 87\% \\
+        zablokowane hamy             & 0 & 0 & 0 \\
+        SMS / s (laptop)             & 150 tys. & 85 tys. & 2,4 tys. \\
+        sprzęt                       & CPU & CPU & GPU \\
+        \bottomrule
+      \end{tabular}\\[0.5em]
+      Reguła B0r: w trybie blokującym 59,7 / 1000 -- nie ma progu do przesunięcia, więc blokuje 4 hamy.
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \textbf{Wybór: P1}
+      \begin{itemize}
+        \item najniższy koszt w obu trybach i dla każdej wagi FP od 1 do 50
+        \item prosty model liniowy: tani, szybki, wagi da się pokazać przy reklamacji
+        \item M (sieć neuronowa) nie daje lepszej jakości, a jest ~35× wolniejszy i potrzebuje GPU -- \textbf{nie uzasadnia kosztu}
+      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}

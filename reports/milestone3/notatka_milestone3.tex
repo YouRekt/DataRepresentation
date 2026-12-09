@@ -41,8 +41,8 @@
 
 \begin{uwaga}
 \textbf{Milestone 3 jest oceniany.} Prowadzący najbardziej pyta o \textbf{cel biznesowy}: na czym nam zależy, jakie miary
-nas obchodzą i do jakich decyzji to prowadzi. Dlatego prezentacja zaczyna się od 5 slajdów biznesowych, a dopiero potem
-pokazuje, jak do tego doszliśmy (M1--M3). Każdy z nas musi umieć obronić część biznesową własnymi słowami.
+nas obchodzą i do jakich decyzji to prowadzi. Dlatego prezentacja ma klamrę: zaczyna się od celu biznesowego (slajdy 1--3), potem pokazuje,
+jak do tego doszliśmy (M1--M3), a kończy decyzją biznesową (slajdy 11--12). Każdy z nas musi umieć obronić część biznesową własnymi słowami.
 \end{uwaga}
 
 \section{Najkrótsza wersja (do zapamiętania)}
@@ -58,9 +58,9 @@ pokazuje, jak do tego doszliśmy (M1--M3). Każdy z nas musi umieć obronić cz�
   \item Sieć neuronowa (M) nie jest lepsza od P1, a jest ok.\ 35× wolniejsza i potrzebuje GPU -- nie opłaca się.
 \end{enumerate}
 
-\section{Część biznesowa (slajdy 2--6)}
+\section{Cel biznesowy (slajdy 1--3)}
 
-\subsection{Slajd 2 -- „Cel biznesowy”}
+\subsection{Slajd 1 -- „Cel biznesowy”}
 
 \textbf{Kim jesteśmy.} Zbiór pochodzi z Wielkiej Brytanii z lat 2010--2011, więc przyjmujemy perspektywę ówczesnego operatora
 (np.\ T-Mobile UK). SMS był wtedy podstawową usługą: ludzie wysyłali nim wiadomości rodzinne i służbowe, a firmy
@@ -76,7 +76,7 @@ wyłudzenia przez numery premium -- „wygrałeś £1000, zadzwoń pod 09…”,
   \item \textbf{FP} (zablokowany ham): klient traci prawdziwą wiadomość.
 \end{itemize}
 
-\subsection{Slajd 3 -- „Co mierzymy z punktu widzenia biznesu”}
+\subsection{Slajd 2 -- „Co mierzymy z punktu widzenia biznesu”}
 
 Tabela tłumaczy pytania biznesu na miary modelu. Najważniejsze do powiedzenia na głos:
 \begin{itemize}
@@ -93,7 +93,7 @@ Tabela tłumaczy pytania biznesu na miary modelu. Najważniejsze do powiedzenia 
 \textbf{F1 spamu} zostaje, bo wymaga go temat, i używamy go do porównania wariantów przetwarzania. Ale decyzję
 wdrożeniową podejmujemy na koszcie i FPR, bo F1 traktuje oba błędy jednakowo, a dla operatora nie są jednakowe.
 
-\subsection{Slajd 4 -- „Blokować czy przepuścić? Wolimy przepuścić spam”}
+\subsection{Slajd 3 -- „Blokować czy przepuścić? Wolimy przepuścić spam”}
 
 To jest odpowiedź na pytanie prowadzącego „co lepsze: przepuścić spam czy uciąć SMS-a?”.
 \textbf{Przepuścić spam}, bo:
@@ -115,7 +115,82 @@ To jest odpowiedź na pytanie prowadzącego „co lepsze: przepuścić spam czy 
   \item potrzebujemy modelu z \textbf{dobrym rankingiem}, bo to biznes ustawia próg, a nie my.
 \end{itemize}
 
-\subsection{Slajd 5 -- „Polityka trzech stref i czego nie wiemy”}
+\section{Jak do tego doszliśmy (slajdy 4--10)}
+
+\subsection{Slajd 4 -- dane i podział (M1)}
+5574 SMS-y, 13,4\% spamu, 0 braków. Bliskie duplikaty (te same szablony) grupujemy, a cała grupa trafia do jednej części
+(train/val/test), żeby model nie „znał odpowiedzi”. Podział 70/15/15, seed 42; żaden SMS z walidacji ani testu nie ma
+odpowiednika w treningu z podobieństwem $\geq$ 0,7. Skąd 0,7 -- następny slajd.
+
+\subsection{Slajd 5 -- dlaczego próg bliskich duplikatów 0,7? (M1, uwaga prowadzącego)}
+
+\begin{pojecie}{Co robi próg}
+Każdy SMS zamieniamy na wektor n-gramów znakowych i liczymy podobieństwo (cosinus, 0--1) z każdym innym. Dwa SMS-y o
+podobieństwie $\geq$ progu trafiają do jednej grupy (łańcuchowo: A$\sim$B, B$\sim$C $\Rightarrow$ A, B, C razem), a cała grupa
+do jednej części podziału. Próg niczego nie usuwa -- decyduje tylko, co musi trzymać się razem.
+\end{pojecie}
+
+\textbf{Dlaczego nie wyżej (np.\ 0,9):} w paśmie 0,7--0,8 są jeszcze szablony tej samej kampanii spamowej z innym numerem
+albo kwotą. Przy progu 0,9 jedna wersja trafiłaby do treningu, druga do testu, a model „znałby odpowiedź” -- wynik byłby
+zawyżony (przeciek).
+
+\textbf{Dlaczego nie niżej (np.\ 0,5):} poniżej 0,7 zaczynają się łączyć hamy, które mają tylko jedną wspólną frazę
+(„Good morning princess! Happy New Year!” i „…Have a great day!”). To różne wiadomości. Grupy rosną (największa z 40 do 49,
+rekordów w grupach z 1061 do 1553), a nic nie zyskujemy, bo to nie są duplikaty.
+
+\textbf{Ważne:} na żadnym progu od 0,5 do 0,95 nie powstaje para ham--spam, więc grupowanie nie miesza etykiet.
+Próg wybraliśmy, oglądając pary -- \textbf{bez patrzenia na wynik jakiegokolwiek modelu}.
+
+\textbf{Sprawdzenie po fakcie (M3, slajd 10):} w teście nie ma SMS-a z podobieństwem $\geq$ 0,7 do treningu. Kampanie z pasma
+0,5--0,7 trochę podbijają wynik (na SMS-ach z podobieństwem $<$ 0,5 F1 jest niższe), dlatego raportujemy oba wyniki.
+
+\subsection{Slajd 6 -- co odróżnia spam i hipotezy (M1)}
+Wykres z M1: numer, kwota, kod krótki i URL prawie tylko w spamie. Z tego hipotezy P1--P3, a w M3 P4
+(encje HTML i znaki cp1252 -- uwaga prowadzącego).
+
+\subsection{Slajd 7 -- punkty odniesienia (M2)}
+B0 zawsze mówi ham (F1 = 0). Reguła B0r z czterech znaczników jest prawie tak dobra jak B1 (0,936 vs 0,940), ale B1 ma
+dużo lepszy ranking (PR-AUC 0,980 vs 0,915), więc pozwala ustawić próg pod biznes -- stąd przewaga w kosztach na slajdzie 12.
+
+\subsection{Slajd 8 -- pełne porównanie (M3)}
+
+\begin{pojecie}{Powtórzona walidacja krzyżowa (CV 5×5)}
+Łączymy train i val (4737 SMS-ów), dzielimy na 5 części, uczymy na 4 i sprawdzamy na piątej; powtarzamy 5 razy z innym
+losowaniem $\Rightarrow$ 25 wyników na wariant. Grupy duplikatów nigdy nie są po obu stronach, test nie bierze udziału.
+Po co: jedna walidacja ma 112 spamów, więc wynik na niej to w dużej mierze szum (w M2 P2a wyglądał na plus, w CV jest na minus).
+\end{pojecie}
+
+Wyniki: \textbf{P1} +2,1 p.p., lepszy od B1 w 23 z 25 foldów (efekt stabilny); P2a $-$0,4; P2b $-$1,4 (usuwanie linków szkodzi);
+P3 dokładnie 0 (nie zmienia żadnej predykcji); P4 $-$0,2 (model traci skrót „\texttt{lt}/\texttt{gt} = ham”, czyli przestaje
+korzystać z artefaktu korpusu).
+
+\begin{pojecie}{Reguła jednego błędu standardowego}
+Najwyższe średnie F1 ma P2a+P1+P3 (0,958), ale P1 (0,956) różni się mniej niż o jeden SE. Reguła: weź najprostszy wariant
+w zasięgu jednego SE od najlepszego $\Rightarrow$ P1. Regułę ustaliliśmy przed uruchomieniem CV.
+\end{pojecie}
+
+\subsection{Slajd 9 -- test (M3)}
+P1: F1 0,959, M: 0,956, B1: 0,940. \textbf{Model M} to gotowa sieć (\texttt{bge-small-en-v1.5}), która zamienia SMS na 384 liczby
+(\emph{embedding}); na nich uczymy regresję logistyczną. Sieci nie zmieniamy (\emph{zamrożona}). Encoder (z dwóch) i \texttt{C}
+wybraliśmy na walidacji. Na teście przedziały obejmują zero, bo test ma tylko 113 spamów (1 spam $\approx$ 0,9 p.p.) -- dlatego
+dowodem stabilności jest CV.
+
+\subsection{Slajd 10 -- uwagi z M1 i M2}
+\begin{itemize}
+  \item \textbf{Próg duplikatów}: na SMS-ach z testu mało podobnych do treningu wszystkie modele są gorsze (część wyniku to
+        rozpoznawanie kampanii), ale przewaga P1 nad B1 rośnie z +1,9 do +4,9 p.p. -- maska działa na nowych numerach.
+        Biznesowo: P1 lepiej poradzi sobie z nowymi kampaniami.
+  \item \textbf{Literówki jako cecha}: spam ma więcej słów spoza słownika, ale to skróty i nazwy (\texttt{txt}, \texttt{ur}),
+        a jako dodatkowa cecha zmienia wynik o $\pm$1 SMS. Nie dodajemy.
+  \item \textbf{P1+P3}: P3 nie zmienia żadnej predykcji, więc P1+P3 = P1.
+  \item \textbf{Odporność na literówki} (20\% słów zepsutych): B1 0,917, P1 0,948, M 0,953.
+\end{itemize}
+
+\section{Decyzja biznesowa (slajdy 11--12)}
+
+Te dwa slajdy zamykają klamrę: wracamy do celu z początku i pokazujemy, co z wyników wynika dla operatora.
+
+\subsection{Slajd 11 -- „Polityka trzech stref i czego nie wiemy”}
 
 \begin{pojecie}{Polityka trzech stref}
 Zamiast jednego progu mamy dwa, oba z walidacji:
@@ -135,7 +210,7 @@ Dla operatora to za dużo, żeby od razu włączyć blokowanie.
 \textbf{Rekomendacja wdrożenia:} (1) najpierw tryb pasywny na realnym ruchu -- nic nie blokujemy, tylko mierzymy, ile prawdziwych
 SMS-ów model by zablokował; (2) gdy na dużej próbce FPR jest akceptowalny, włączamy blokowanie tylko dla strefy najpewniejszej.
 
-\subsection{Slajd 6 -- „Opłacalność: który model wdrożyć?”}
+\subsection{Slajd 12 -- „Opłacalność: który model wdrożyć?”}
 
 \begin{itemize}
   \item \textbf{Koszt błędów}: P1 jest najtańszy w obu trybach (10,8 i 13,1 na 1000 SMS-ów) i dla każdej wagi FP od 1 do 50.
@@ -148,76 +223,8 @@ SMS-ów model by zablokował; (2) gdy na dużej próbce FPR jest akceptowalny, w
   \item \textbf{Wybór: P1.} M nie uzasadnia kosztu.
 \end{itemize}
 
-\section{Jak do tego doszliśmy (slajdy 7--13)}
-
-\subsection{Slajd 7 -- dane i podział (M1)}
-5574 SMS-y, 13,4\% spamu, 0 braków. Bliskie duplikaty (te same szablony) grupujemy, a cała grupa trafia do jednej części
-(train/val/test), żeby model nie „znał odpowiedzi”. Podział 70/15/15, seed 42; żaden SMS z walidacji ani testu nie ma
-odpowiednika w treningu z podobieństwem $\geq$ 0,7. Skąd 0,7 -- następny slajd.
-
-\subsection{Slajd 8 -- dlaczego próg bliskich duplikatów 0,7? (M1, uwaga prowadzącego)}
-
-\begin{pojecie}{Co robi próg}
-Każdy SMS zamieniamy na wektor n-gramów znakowych i liczymy podobieństwo (cosinus, 0--1) z każdym innym. Dwa SMS-y o
-podobieństwie $\geq$ progu trafiają do jednej grupy (łańcuchowo: A$\sim$B, B$\sim$C $\Rightarrow$ A, B, C razem), a cała grupa
-do jednej części podziału. Próg niczego nie usuwa -- decyduje tylko, co musi trzymać się razem.
-\end{pojecie}
-
-\textbf{Dlaczego nie wyżej (np.\ 0,9):} w paśmie 0,7--0,8 są jeszcze szablony tej samej kampanii spamowej z innym numerem
-albo kwotą. Przy progu 0,9 jedna wersja trafiłaby do treningu, druga do testu, a model „znałby odpowiedź” -- wynik byłby
-zawyżony (przeciek).
-
-\textbf{Dlaczego nie niżej (np.\ 0,5):} poniżej 0,7 zaczynają się łączyć hamy, które mają tylko jedną wspólną frazę
-(„Good morning princess! Happy New Year!” i „…Have a great day!”). To różne wiadomości. Grupy rosną (największa z 40 do 49,
-rekordów w grupach z 1061 do 1553), a nic nie zyskujemy, bo to nie są duplikaty.
-
-\textbf{Ważne:} na żadnym progu od 0,5 do 0,95 nie powstaje para ham--spam, więc grupowanie nie miesza etykiet.
-Próg wybraliśmy, oglądając pary -- \textbf{bez patrzenia na wynik jakiegokolwiek modelu}.
-
-\textbf{Sprawdzenie po fakcie (M3, slajd 13):} w teście nie ma SMS-a z podobieństwem $\geq$ 0,7 do treningu. Kampanie z pasma
-0,5--0,7 trochę podbijają wynik (na SMS-ach z podobieństwem $<$ 0,5 F1 jest niższe), dlatego raportujemy oba wyniki.
-
-\subsection{Slajd 9 -- co odróżnia spam i hipotezy (M1)}
-Wykres z M1: numer, kwota, kod krótki i URL prawie tylko w spamie. Z tego hipotezy P1--P3, a w M3 P4
-(encje HTML i znaki cp1252 -- uwaga prowadzącego).
-
-\subsection{Slajd 10 -- punkty odniesienia (M2)}
-B0 zawsze mówi ham (F1 = 0). Reguła B0r z czterech znaczników jest prawie tak dobra jak B1 (0,936 vs 0,940), ale B1 ma
-dużo lepszy ranking (PR-AUC 0,980 vs 0,915), więc pozwala ustawić próg pod biznes -- stąd przewaga w kosztach na slajdzie 6.
-
-\subsection{Slajd 11 -- pełne porównanie (M3)}
-
-\begin{pojecie}{Powtórzona walidacja krzyżowa (CV 5×5)}
-Łączymy train i val (4737 SMS-ów), dzielimy na 5 części, uczymy na 4 i sprawdzamy na piątej; powtarzamy 5 razy z innym
-losowaniem $\Rightarrow$ 25 wyników na wariant. Grupy duplikatów nigdy nie są po obu stronach, test nie bierze udziału.
-Po co: jedna walidacja ma 112 spamów, więc wynik na niej to w dużej mierze szum (w M2 P2a wyglądał na plus, w CV jest na minus).
-\end{pojecie}
-
-Wyniki: \textbf{P1} +2,1 p.p., lepszy od B1 w 23 z 25 foldów (efekt stabilny); P2a $-$0,4; P2b $-$1,4 (usuwanie linków szkodzi);
-P3 dokładnie 0 (nie zmienia żadnej predykcji); P4 $-$0,2 (model traci skrót „\texttt{lt}/\texttt{gt} = ham”, czyli przestaje
-korzystać z artefaktu korpusu).
-
-\begin{pojecie}{Reguła jednego błędu standardowego}
-Najwyższe średnie F1 ma P2a+P1+P3 (0,958), ale P1 (0,956) różni się mniej niż o jeden SE. Reguła: weź najprostszy wariant
-w zasięgu jednego SE od najlepszego $\Rightarrow$ P1. Regułę ustaliliśmy przed uruchomieniem CV.
-\end{pojecie}
-
-\subsection{Slajd 12 -- test (M3)}
-P1: F1 0,959, M: 0,956, B1: 0,940. \textbf{Model M} to gotowa sieć (\texttt{bge-small-en-v1.5}), która zamienia SMS na 384 liczby
-(\emph{embedding}); na nich uczymy regresję logistyczną. Sieci nie zmieniamy (\emph{zamrożona}). Encoder (z dwóch) i \texttt{C}
-wybraliśmy na walidacji. Na teście przedziały obejmują zero, bo test ma tylko 113 spamów (1 spam $\approx$ 0,9 p.p.) -- dlatego
-dowodem stabilności jest CV.
-
-\subsection{Slajd 13 -- uwagi z M1 i M2}
-\begin{itemize}
-  \item \textbf{Próg duplikatów}: na SMS-ach z testu mało podobnych do treningu wszystkie modele są gorsze (część wyniku to
-        rozpoznawanie kampanii), ale przewaga P1 nad B1 rośnie z +1,9 do +4,9 p.p. -- maska działa na nowych numerach.
-        Biznesowo: P1 lepiej poradzi sobie z nowymi kampaniami.
-  \item \textbf{Literówki jako cecha}: spam ma więcej słów spoza słownika, ale to skróty i nazwy (\texttt{txt}, \texttt{ur}),
-        a jako dodatkowa cecha zmienia wynik o $\pm$1 SMS. Nie dodajemy.
-  \item \textbf{P1+P3}: P3 nie zmienia żadnej predykcji, więc P1+P3 = P1.
-  \item \textbf{Odporność na literówki} (20\% słów zepsutych): B1 0,917, P1 0,948, M 0,953.
-\end{itemize}
+\subsection{Slajd 13 -- ograniczenia i plan M4}
+Główne ograniczenie biznesowe: test nie wystarcza, by certyfikować blokowanie. Plan: LLM oceniony tymi samymi miarami biznesowymi.
 
 \section{Niewygodne pytania (i co odpowiedzieć)}
 
@@ -262,7 +269,7 @@ przedział Cloppera-Pearsona / reguła trzech; walidacja krzyżowa i reguła jed
 
 \section{Do zrobienia przed prezentacją}
 \begin{enumerate}
-  \item Ustalić, kto mówi część biznesową (slajdy 2--6) -- to najważniejsza część, najlepiej jedna osoba, która ją dobrze czuje.
+  \item Ustalić, kto mówi część biznesową (slajdy 1--3 i 11--12) -- to najważniejsza część, najlepiej jedna osoba, która ją dobrze czuje.
   \item Przećwiczyć odpowiedź „wolimy przepuścić spam, bo…” w trzech zdaniach.
   \item Ustalić z prowadzącym LLM do M4 (model, limit API albo model lokalny).
 \end{enumerate}
