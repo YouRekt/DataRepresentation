@@ -136,9 +136,11 @@ nauczonego modelu do oceny nowych wiadomości.\\
 \pl gdy klient zapyta „czemu zablokowaliście mój SMS?”, trzeba umieć odpowiedzieć. W modelu liniowym każde słowo ma wagę
 (np.\ „prize” mocno na spam), więc da się pokazać, które słowa zdecydowały.
 
-\begin{cytat}F1 spamu (metryka kursu) zostaje do porównywania wariantów przetwarzania. Decyzję wdrożeniową podejmujemy na koszcie i FPR.\end{cytat}
-\pl F1 wymaga od nas prowadzący i używamy go do porównania P1--P4. Ale F1 traktuje oba błędy jednakowo, a dla operatora
-zablokowany prawdziwy SMS jest dużo gorszy. Dlatego to, który model i jaki próg wdrożyć, wybieramy po koszcie.
+\begin{cytat}F1 spamu mierzy jakość modelu: na nim porównujemy warianty. Koszt i FPR mówią, jak tej jakości użyć: na nich ustawiamy próg i tryb działania.\end{cytat}
+\pl te miary się nie wykluczają, tylko uzupełniają. F1 (metryka kursu) odpowiada na pytanie „który model lepiej odróżnia spam od hamu”
+-- na nim porównujemy P1--P4. Ale F1 liczy oba błędy jednakowo, a dla operatora zablokowany prawdziwy SMS jest dużo gorszy.
+Dlatego gdy model już mamy, koszt i FPR mówią, gdzie postawić próg i czy filtr ma blokować, czy tylko ostrzegać.
+W naszym projekcie obie drogi prowadzą do P1.
 
 % =====================================================================
 \section{Slajd 3 -- Blokować czy przepuścić? Wolimy przepuścić spam}

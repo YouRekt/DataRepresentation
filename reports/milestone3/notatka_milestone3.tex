@@ -300,8 +300,9 @@ dokładnej liczby.”
 na reklamacjach, odejściach klientów i problemach z regulatorem jest większa. Filtr chroni bazę klientów, nie generuje zysku.”
 
 \pyt{Czy F1 to dobra metryka dla biznesu?}
-\odp „Do porównania wariantów -- tak, i wymaga jej temat. Do wdrożenia -- nie, bo traktuje oba błędy jednakowo. Dlatego decyzję
-podejmujemy na koszcie z wagami i na odsetku zablokowanych prawdziwych SMS-ów.”
+\odp „Tak, do tego, do czego jej używamy: F1 mierzy jakość modelu i na nim wybieramy wariant. Metryki biznesowe ją uzupełniają --
+F1 traktuje oba błędy jednakowo, więc próg i tryb działania (pasywny czy blokujący) ustawiamy na koszcie z wagami i na odsetku
+zablokowanych prawdziwych SMS-ów. Obie miary prowadzą do tego samego: P1 jest najlepszy w F1 i najtańszy od B1, a z M remisuje w koszcie.”
 
 \pyt{Czemu nie sieć neuronowa, skoro to nowocześniejsze?}
 \odp „Bo w koszcie błędów remisuje z P1 (CV), a jest ok.\ 70× wolniejsza i wymaga GPU. Ma minimalnie lepsze PR-AUC (0,985 vs 0,982)
