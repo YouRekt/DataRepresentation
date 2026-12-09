@@ -1,0 +1,491 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{polish}
+\setmainfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf,BoldItalicFont=lmsans10-boldoblique.otf]
+\setmonofont{lmmono10-regular.otf}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ham}{HTML}{2A78D6}
+\definecolor{spam}{HTML}{B4451A}
+\definecolor{ink}{HTML}{1B1F24}
+
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{spam}}{}{0em}{}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newtcolorbox{pojecie}[1]{colback=ink!4,colframe=ink!40,boxrule=0.4pt,arc=2pt,
+  left=6pt,right=6pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,coltitle=ink,
+  colbacktitle=ink!12,title={#1},breakable}
+\newtcolorbox{uwaga}{colback=spam!6,colframe=spam!60,boxrule=0.4pt,arc=2pt,
+  left=6pt,right=6pt,top=3pt,bottom=3pt,breakable}
+\newcommand{\pyt}[1]{\par\medskip\textbf{\color{spam}P: #1}\par}
+\newcommand{\odp}{\textbf{O:}~}
+
+\newtcolorbox{cytat}{colback=ink!5,colframe=ink!25,boxrule=0.3pt,arc=1pt,left=5pt,right=5pt,top=2pt,bottom=2pt,
+  fontupper=\itshape,before skip=8pt,after skip=4pt}
+\newcommand{\pl}{\textbf{Po ludzku:}~}
+\newcommand{\skad}{\textbf{Skąd to wiemy:}~}
+
+\begin{document}
+
+{\LARGE\bfseries Objaśnienie slajdów Milestone 3 -- zdanie po zdaniu\par}
+\vspace{2pt}
+{\large Dla każdego z nas: co znaczy każde zdanie na slajdach i z którego wyniku projektu wynika\par}
+\vspace{4pt}
+{\small Jerzy Czarnecki, Mateusz Małachowski, Sebastian Rydz, Wojciech Wójcik \quad·\quad 10.12.2026}
+
+\begin{uwaga}
+Jak czytać: w szarej ramce jest zdanie ze slajdu. Pod nim \textbf{Po ludzku} -- co to znaczy, bez żargonu, i
+\textbf{Skąd to wiemy} -- który wynik projektu to pokazuje (notebook i sekcja). Notebooki: \texttt{01\_eda} (M1),
+\texttt{02\_baselines} (M2), \texttt{03\_comparison} (M3). Krótsza wersja z pytaniami jest w \texttt{notatka\_milestone3.pdf}.
+\end{uwaga}
+
+\section{Słowniczek na start (8 pojęć, bez których nic nie zrozumiesz)}
+
+\begin{itemize}
+  \item \textbf{ham / spam} -- normalny SMS od człowieka / niechciany SMS (reklama, wyłudzenie).
+  \item \textbf{train / val / test} -- trzy części danych. Na \emph{train} model się uczy, na \emph{val} (walidacji) wybieramy
+        ustawienia, na \emph{test} sprawdzamy na końcu. Testu nie wolno używać do żadnego wyboru.
+  \item \textbf{FP (fałszywy alarm)} -- prawdziwy SMS (ham) uznany za spam. \textbf{FN (przepuszczony spam)} -- spam uznany za ham.
+  \item \textbf{wynik modelu i próg} -- model nie mówi „spam/ham”, tylko daje liczbę 0--1 („na ile to spam”). \emph{Próg} to granica:
+        powyżej niej uznajemy SMS za spam. Wyższy próg = ostrożniej = mniej FP, ale więcej FN.
+  \item \textbf{precision} -- z tego, co nazwaliśmy spamem, ile naprawdę było spamem. \textbf{recall} -- z całego spamu, ile złapaliśmy.
+        \textbf{F1} -- jedna liczba łącząca oba (0--1, im więcej, tym lepiej).
+  \item \textbf{p.p. (punkt procentowy)} -- różnica między procentami: z 94,0\% na 95,9\% to +1,9 p.p.
+  \item \textbf{B1} -- nasz model bazowy: tekst zamieniony na liczby (TF-IDF) + regresja logistyczna (patrz slajd 7).
+  \item \textbf{P1--P4} -- warianty przetwarzania tekstu przed tym samym modelem (np.\ P1 zamienia numery telefonów na słowo \texttt{\_phone\_}).
+\end{itemize}
+
+% =====================================================================
+\section{Slajd 1 -- Cel biznesowy: filtr spamu u operatora, Wielka Brytania 2010}
+
+\begin{cytat}Operator komórkowy w UK w 2010 r. (np. T-Mobile UK) -- z tego czasu i miejsca pochodzi zbiór\end{cytat}
+\pl udajemy, że jesteśmy firmą telekomunikacyjną, która chce filtrować spam. Wybraliśmy Wielką Brytanię i rok 2010,
+bo z tego czasu i miejsca są nasze dane -- model ma sens tylko dla takiego spamu, jaki widział.\\
+\skad dokumentacja zbioru (UCI \#228) mówi, że spam pochodzi z brytyjskiego forum Grumbletext, a zbiór opublikowano w 2011 r.
+W samych danych widać brytyjskie numery premium (09…) i kwoty w funtach i pensach (\texttt{£}, \texttt{150p}) -- EDA, M1.
+
+\begin{cytat}Filtr działa w sieci, zanim SMS dotrze do klienta\end{cytat}
+\pl filtr nie jest aplikacją na telefonie. Stoi u operatora: każdy SMS przechodzi przez niego, zanim trafi do odbiorcy.
+Dlatego operator decyduje, czy wiadomość w ogóle dotrze.\\
+\skad to założenie scenariusza, nie wynik. Ono sprawia, że błąd „zablokowany prawdziwy SMS” jest tak poważny (slajd 3).
+
+\begin{cytat}SMS to wtedy podstawowa usługa i źródło przychodu; klienci polegają na nim (rodzina, praca, przypomnienia od firm)\end{cytat}
+\pl w 2010 r. nie było jeszcze powszechnie WhatsAppa; SMS był głównym sposobem pisania. Operator na nim zarabiał, a ludzie
+na nim polegali. Gubienie SMS-ów uderza w to, za co klient płaci.\\
+\skad to kontekst biznesowy, nie wynik z danych.
+
+\begin{cytat}61\% spamu ma numer telefonu, 52\% kwotę, 34\% kod krótki -- głównie wyłudzenia przez numery premium (09xx, „wygrałeś £1000”)\end{cytat}
+\pl typowy spam w danych to „Wygrałeś nagrodę! Zadzwoń pod 0906…”. Numer 09… to numer premium -- połączenie jest bardzo drogie,
+a zarabia na nim oszust. \emph{Kod krótki} to 5--6 cyfr typu „wyślij STOP na 87121”.\\
+\skad EDA w M1 (\texttt{01\_eda}, sekcja 11): na zbiorze treningowym numer telefonu ma 61,5\% spamu i 0,1\% hamu, kwota 51,7\% vs 0,3\%,
+kod krótki 34,1\% vs 0,0\%. To wykres ze slajdu 6.
+
+\begin{cytat}Spam przychodzi kampaniami: kopie i szablony z innym numerem\end{cytat}
+\pl spamer wysyła tę samą treść do wielu ludzi, czasem zmieniając tylko numer albo kwotę. W danych są więc kopie.\\
+\skad M1: dokładne kopie stanowią 12,6\% spamu i tylko 6,4\% hamu; do tego bliskie duplikaty (ten sam szablon) -- slajd 5.
+
+\begin{cytat}klient traci pieniądze i zaufanie przez spam\end{cytat}
+\pl jeśli filtr przepuści spam, klient może zadzwonić na drogi numer i stracić pieniądze. Potem ma pretensje do operatora.
+To jest \textbf{FN}.
+
+\begin{cytat}klient traci prawdziwą wiadomość przez filtr\end{cytat}
+\pl jeśli filtr zablokuje prawdziwy SMS, klient go nigdy nie dostanie. To jest \textbf{FP}. Te dwa zdania to dwa rodzaje błędu,
+wokół których kręci się cała reszta prezentacji.
+
+% =====================================================================
+\section{Slajd 2 -- Co mierzymy z punktu widzenia biznesu}
+
+Tabela ma trzy kolumny: pytanie, które zadaje szef w firmie; miara, którą liczymy; i jak ta miara nazywa się w uczeniu maszynowym.
+
+\begin{cytat}Ile prawdziwych SMS-ów zablokujemy? -- zablokowane na 1 mln prawdziwych SMS-ów -- FPR na hamie, precision\end{cytat}
+\pl operator ma miliony SMS-ów dziennie, więc nawet malutki procent to dużo ludzi. Dlatego liczymy „ile na milion”.
+\emph{FPR} (false positive rate) to odsetek prawdziwych SMS-ów, które filtr uznał za spam.\\
+\skad dla P1 w trybie blokującym wyszło 0 z 724, ale to za mało danych, żeby obiecać mniej niż 4100 na milion (slajd 11).
+
+\begin{cytat}Ile spamu zatrzymamy? -- \% zatrzymanego spamu -- recall spamu\end{cytat}
+\pl jaka część spamu nie dotrze do klientów.\\
+\skad P1 w trybie blokującym zatrzymuje 90\% spamu na teście (slajd 12).
+
+\begin{cytat}Ile kosztują wszystkie błędy razem? -- koszt na 1000 SMS-ów (FP i FN z wagami) -- próg z walidacji wg kosztu\end{cytat}
+\pl każdy błąd dostaje „cenę”. Przepuszczony spam kosztuje 1, zablokowany prawdziwy SMS -- 10 (w trybie blokującym).
+Sumujemy i przeliczamy na 1000 SMS-ów. Próg modelu wybieramy tak, żeby ta suma na walidacji była najmniejsza.\\
+\skad \texttt{03\_comparison}, sekcja 8; wagi w \texttt{configs/experiments.toml}, sekcja \texttt{business}.
+
+\begin{cytat}Czy możemy zmieniać politykę bez nowego modelu? -- jakość szeregowania -- PR-AUC\end{cytat}
+\pl dobry model ustawia SMS-y w kolejce od „na pewno spam” do „na pewno ham”. Jeśli kolejka jest dobra, to gdy szef powie
+„bądźmy ostrożniejsi”, wystarczy przesunąć próg -- bez uczenia nowego modelu. \emph{PR-AUC} mierzy jakość tej kolejki (0--1).\\
+\skad B1 ma PR-AUC 0,980, a reguła B0r tylko 0,915 -- dlatego reguły nie da się dobrze dostroić (slajd 12).
+
+\begin{cytat}Czy wytrzyma ruch sieci? -- SMS na sekundę, sprzęt -- czas inferencji\end{cytat}
+\pl ile SMS-ów na sekundę model zdąży sprawdzić i czy potrzebuje drogiej karty graficznej. \emph{Inferencja} = używanie
+nauczonego modelu do oceny nowych wiadomości.\\
+\skad P1 ok.\ 85 tys.\ SMS/s na zwykłym procesorze, M ok.\ 2,4 tys./s na karcie graficznej (\texttt{03\_comparison}, sekcja 8).
+
+\begin{cytat}Czy wytłumaczymy blokadę w reklamacji? -- wyjaśnialność -- wagi modelu liniowego\end{cytat}
+\pl gdy klient zapyta „czemu zablokowaliście mój SMS?”, trzeba umieć odpowiedzieć. W modelu liniowym każde słowo ma wagę
+(np.\ „prize” mocno na spam), więc da się pokazać, które słowa zdecydowały.
+
+\begin{cytat}F1 spamu (metryka kursu) zostaje do porównywania wariantów przetwarzania. Decyzję wdrożeniową podejmujemy na koszcie i FPR.\end{cytat}
+\pl F1 wymaga od nas prowadzący i używamy go do porównania P1--P4. Ale F1 traktuje oba błędy jednakowo, a dla operatora
+zablokowany prawdziwy SMS jest dużo gorszy. Dlatego to, który model i jaki próg wdrożyć, wybieramy po koszcie.
+
+% =====================================================================
+\section{Slajd 3 -- Blokować czy przepuścić? Wolimy przepuścić spam}
+
+\begin{cytat}klient nie wie, że coś zginęło -- błąd jest cichy i nie da się go naprawić\end{cytat}
+\pl jeśli filtr zablokuje SMS od mamy, ani mama, ani klient o tym nie wiedzą. Nikt nie zgłosi błędu, bo nikt go nie widzi.
+
+\begin{cytat}to łamie podstawową obietnicę usługi; reklamacje, odejście klienta, ryzyko regulacyjne\end{cytat}
+\pl klient płaci za to, że SMS-y dochodzą. Gdy przestają, odchodzi do konkurencji. Do tego operator czyta i blokuje prywatne
+wiadomości -- tym może się zainteresować regulator.
+
+\begin{cytat}przepuszczony spam klient widzi, może zignorować i zgłosić\end{cytat}
+\pl spam jest irytujący, ale widoczny: klient go skasuje albo zgłosi. To błąd, który da się zauważyć i naprawić.
+
+\begin{cytat}koszt FP $\gg$ koszt FN; przyjmujemy 10 : 1 w trybie blokującym (założenie, sprawdzamy 1--50)\end{cytat}
+\pl zablokowany prawdziwy SMS liczymy jako 10 razy gorszy od przepuszczonego spamu. Nie mamy danych operatora, więc to
+\emph{założenie}. Żeby nie zależeć od niego, sprawdziliśmy też wagi 1, 2, 5, 10, 20 i 50.\\
+\skad \texttt{03\_comparison}, sekcja 8: dla każdej wagi od 1 do 50 najtańszy jest P1 (przy wadze 2 remisuje z M).
+Czyli wniosek nie zależy od tego, czy waga to 10, czy 30.
+
+\begin{cytat}blokujemy tylko przy bardzo wysokiej pewności, resztę oznaczamy\end{cytat}
+\pl blokujemy tylko SMS-y, co do których model jest prawie pewny. Te „podejrzane, ale niepewne” dostarczamy z ostrzeżeniem.\\
+\skad tak działa polityka trzech stref -- slajd 11.
+
+\begin{cytat}spam idzie kampaniami, więc operator może działać też na poziomie nadawcy (wiele zgłoszeń $\to$ blokada numeru)\end{cytat}
+\pl skoro jeden spamer wysyła setki takich samych SMS-ów, operator może zablokować jego numer po kilku zgłoszeniach.
+Wtedy pojedyncza pomyłka modelu mniej szkodzi.\\
+\skad kampanie widać w danych: kopie i bliskie duplikaty (slajd 1, slajd 5).
+
+\begin{cytat}liczy się model z dobrym rankingiem, bo próg ustawia biznes\end{cytat}
+\pl to nie my decydujemy, jak ostrożny ma być filtr, tylko firma. Potrzebujemy więc modelu, który da się łatwo przestawić
+-- czyli z dobrą „kolejką” (PR-AUC, slajd 2).
+
+% =====================================================================
+\section{Slajd 4 -- M1: dane i podział bez przecieku}
+
+\begin{cytat}SMS Spam Collection v.1 (UCI \#228, CC BY 4.0): 5574 SMS-y, ham 4827, spam 747 (13,4\%)\end{cytat}
+\pl nazwa zbioru, skąd jest (UCI to publiczna biblioteka zbiorów danych, \#228 to numer), licencja (wolno używać, trzeba podać
+autorów) i ile jest wiadomości. Spamu jest tylko 13,4\% -- klasy są \emph{niezbalansowane}.\\
+\skad \texttt{01\_eda}, sekcje 1--2; plik pobieramy i sprawdzamy jego sumę kontrolną SHA-256 (\texttt{smsspam/data.py}).
+
+\begin{cytat}0 braków; 403 dokładne duplikaty, spam powtarza się 2× częściej\end{cytat}
+\pl żaden SMS nie jest pusty ani bez etykiety. 403 wiadomości to kopie innych, słowo w słowo. Spam ma ich dwa razy więcej (12,6\% vs 6,4\%).\\
+\skad \texttt{01\_eda}, sekcje 3--4.
+
+\begin{cytat}Bliskie duplikaty (cos TF-IDF n-gramów znakowych $\geq$ 0,7) grupujemy: cała grupa w jednej części\end{cytat}
+\pl są też SMS-y prawie takie same (ten sam szablon, inny numer). Mierzymy podobieństwo każdej pary liczbą 0--1 (\emph{cosinus}
+-- 1 to identyczne). Pary o podobieństwie co najmniej 0,7 łączymy w grupy, a każda grupa w całości trafia do jednej części
+(train albo val albo test). Gdyby jedna wersja była w treningu, a druga w teście, model „znałby odpowiedź” -- to \emph{przeciek}.\\
+\skad \texttt{01\_eda}, sekcje 5--6. Dlaczego 0,7 -- slajd 5.
+
+\begin{cytat}Metryka główna: F1 spamu; próg tylko z walidacji\end{cytat}
+\pl ocenę modeli robimy F1 dla klasy spam (wymóg tematu). Próg decyzji wybieramy na walidacji, nigdy na teście.
+
+\begin{cytat}tabela: train 3378/522, val 725/112, test 724/113; 70/15/15, StratifiedGroupKFold, seed 42\end{cytat}
+\pl podzieliliśmy dane 70\%/15\%/15\%. W każdej części jest prawie ten sam procent spamu (13,4--13,5\%) -- to \emph{stratyfikacja}.
+\emph{StratifiedGroupKFold} to narzędzie, które pilnuje naraz proporcji spamu i tego, żeby grupy się nie rozdzielały.
+\emph{Seed 42} to ziarno losowania -- z nim każdy dostanie identyczny podział (narzucony przez prowadzącego).\\
+\skad \texttt{data/splits/split\_seed42.csv} i \texttt{.meta.json}.
+
+\begin{cytat}0 rekordów val/test z podobieństwem $\geq$ 0,7 do treningu\end{cytat}
+\pl sprawdziliśmy po podziale: żaden SMS z walidacji ani testu nie ma w treningu „bliźniaka”. Przecieku nie ma.\\
+\skad \texttt{01\_eda}, sekcja 6 (asercja w kodzie -- notebook by się wywalił, gdyby to nie była prawda).
+
+% =====================================================================
+\section{Slajd 5 -- M1: dlaczego próg bliskich duplikatów 0,7?}
+
+\begin{cytat}Co robi próg: dwa SMS-y o podobieństwie $\geq$ próg trafiają do jednej grupy, a grupa w całości do jednej części podziału.\end{cytat}
+\pl próg nie usuwa żadnych SMS-ów. Decyduje tylko, które SMS-y „muszą trzymać się razem” przy podziale.
+
+\begin{cytat}tabela: próg / pary / maks. grupa / ham--spam\end{cytat}
+\pl dla każdego progu: ile jest par podobnych (ale nie identycznych) SMS-ów, ile SMS-ów ma największa grupa i ile par łączy ham ze spamem.
+Im niższy próg, tym więcej par i większe grupy.\\
+\skad \texttt{01\_eda}, sekcja 5.
+
+\begin{cytat}Za wysoki próg: szablon tej samej kampanii trafia do train i test $\to$ przeciek, zawyżony wynik. Za niski: łączymy niezwiązane wiadomości.\end{cytat}
+\pl to jest kompromis. Próg 0,9 przepuściłby przeciek (dwie wersje tego samego spamu w różnych częściach). Próg 0,5 skleiłby
+różne wiadomości tylko dlatego, że mają wspólne słowa.
+
+\begin{cytat}0,7--0,8: nadal ten sam spam -- szablon z innym numerem lub kwotą, więc musi być w jednej grupie.\end{cytat}
+\pl obejrzeliśmy pary w tym przedziale: to wciąż ta sama kampania. Gdybyśmy ustawili próg 0,8, te pary mogłyby się rozdzielić.
+
+\begin{cytat}Poniżej 0,7: łączą się hamy z jedną wspólną frazą („Good morning princess! Happy New Year!” i „…Have a great day!”)\end{cytat}
+\pl poniżej 0,7 zaczynają być łączone różne wiadomości od różnych ludzi. To już nie duplikaty.
+
+\begin{cytat}Na żadnym progu nie łączymy hamu ze spamem, więc grupowanie nie miesza etykiet.\end{cytat}
+\pl nawet przy progu 0,5 żadna grupa nie ma i hamu, i spamu. Grupowanie nie psuje etykiet.\\
+\skad kolumna „ham--spam” w tabeli = 0 w każdym wierszu.
+
+\begin{cytat}Sprawdzenie (M3): w teście 0 SMS-ów z podobieństwem $\geq$ 0,7 do treningu. Kampanie w paśmie 0,5--0,7 trochę podbijają wynik, więc raportujemy też test bez nich.\end{cytat}
+\pl SMS-y w teście, które są „trochę podobne” do treningu (0,5--0,7), są łatwiejsze dla modelu. Dlatego pokazujemy też wynik
+tylko na tych naprawdę nowych.\\
+\skad tabela na slajdzie 10: na SMS-ach z podobieństwem $<$ 0,5 F1 B1 spada z 0,940 do 0,902.
+
+% =====================================================================
+\section{Slajd 6 -- M1: co odróżnia spam $\to$ hipotezy}
+
+\textbf{Wykres:} poziome słupki pokazują, jaki procent hamów (niebieski) i spamów (pomarańczowy) ma daną cechę. Liczone tylko
+na treningu. Górne cztery cechy (numer, kwota, kod krótki, URL) są prawie tylko w spamie.
+
+\emph{Hipoteza} = przewidywanie zapisane \textbf{przed} eksperymentem. Potem sprawdzamy, czy się sprawdziło.
+
+\begin{cytat}H1/P1 maskowanie numerów i kwot: każdy numer to osobne rzadkie słowo, maska robi z nich jedną silną cechę\end{cytat}
+\pl model B1 widzi tekst jako słowa. Numer \texttt{09061234567} to dla niego „słowo”, które pojawia się w 1--2 SMS-ach,
+więc nie umie się na nim niczego nauczyć. P1 zamienia każdy numer na \texttt{\_phone\_}, każdą kwotę na \texttt{\_money\_}.
+Teraz to jedno słowo jest w setkach spamów i model uczy się „\texttt{\_phone\_} = spam”.\\
+\skad M1: 91\% długich liczb w treningu występuje w najwyżej 2 SMS-ach; w 83,6\% spamów z walidacji z numerem żaden numer nie
+był widziany w treningu. \textbf{Wynik:} hipoteza potwierdzona -- slajd 8.
+
+\begin{cytat}H2/P2 URL: maskowanie (P2a) bez zmian, usuwanie (P2b) zaszkodzi\end{cytat}
+\pl P2a zamienia link na \texttt{\_url\_}, P2b go wycina. Przewidywaliśmy, że maskowanie nic nie zmieni (model i tak widzi kawałki
+linku, np.\ \texttt{www}, \texttt{uk}), a wycięcie zaszkodzi (model traci te kawałki).\\
+\skad wynik: P2a $-$0,4 p.p., P2b $-$1,4 p.p. -- obie przewidywania się zgadzają (slajd 8).
+
+\begin{cytat}H3/P3 normalizacja powtórzeń (sooo): bez efektu\end{cytat}
+\pl P3 zamienia \texttt{sooo} na \texttt{soo} i \texttt{!!!!} na \texttt{!!}. Przewidywaliśmy brak efektu, bo takie powtórzenia
+są rzadkie (2--3\% SMS-ów w obu klasach), a model i tak nie widzi wykrzykników.\\
+\skad wynik: P3 nie zmienia ani jednej decyzji modelu (slajd 8). Brak efektu też jest wynikiem i regulamin to dopuszcza.
+
+\begin{cytat}H4/P4 (M3) encje HTML \&lt;\#\&gt; i znaki cp1252: artefakty korpusu, lekki spadek\end{cytat}
+\pl w danych zamiast liczb w hamach jest napis \texttt{\&lt;\#\&gt;} -- tak autorzy jednego ze źródeł (korpus NUS z Singapuru)
+ukryli liczby. Model widział z tego słowa \texttt{lt} i \texttt{gt} i nauczył się „\texttt{lt} = ham”. To ściąga, a nie
+prawdziwa cecha. P4 to naprawia (dekoduje do \texttt{<\#>}) i naprawia też zepsute apostrofy (\texttt{\textbackslash x92}).
+Przewidywaliśmy lekki spadek, bo model traci ściągę. To była uwaga prowadzącego z M1.\\
+\skad wynik: P4 $-$0,2 p.p. -- zgodnie z przewidywaniem (slajd 8).
+
+% =====================================================================
+\section{Slajd 7 -- M2: punkty odniesienia}
+
+\emph{Punkt odniesienia} (baseline) = prosty wynik, z którym porównujemy wszystko inne. Jeśli coś go nie bije, jest bezużyteczne.
+
+\begin{cytat}B0: zawsze ham\end{cytat}
+\pl „model”, który na każdy SMS mówi „ham”. Nie łapie żadnego spamu, więc F1 = 0. Wymaga go regulamin; pokazuje, że samo
+„procent trafień” nic nie znaczy (B0 trafia w 86,5\% przypadków).
+
+\begin{cytat}B0r: reguła -- spam, gdy jest numer, kwota, kod krótki albo URL\end{cytat}
+\pl ręcznie napisana reguła bez uczenia, oparta na czterech cechach z wykresu na slajdzie 6. Pomysł prowadzącego z M2.
+
+\begin{cytat}B1: surowy tekst $\to$ TF-IDF $\to$ regresja logistyczna (małe litery, domyślny token\_pattern, unigramy, C = 300 z walidacji)\end{cytat}
+\pl \emph{TF-IDF} zamienia tekst na liczby: każde słowo to kolumna, a liczba mówi, jak ważne jest to słowo w tym SMS-ie
+(rzadkie słowa ważą więcej). \emph{Regresja logistyczna} daje każdemu słowu wagę i z sumy wag liczy „na ile to spam”.
+\emph{Małe litery} -- „FREE” i „free” to to samo. \emph{token\_pattern} -- słowo to co najmniej 2 litery lub cyfry, interpunkcja wypada.
+\emph{Unigramy} -- pojedyncze słowa (nie pary). \emph{C} -- jak mocno model ma się trzymać danych; 300 wybraliśmy na walidacji.\\
+\skad \texttt{02\_baselines}, sekcja 3; ustawienia w \texttt{configs/experiments.toml}.
+
+\begin{cytat}P1--P4: ten sam wektoryzator i C, zmienia się tylko tekst\end{cytat}
+\pl żeby wiedzieć, że różnicę robi przetwarzanie, a nie coś innego, wszystko poza tekstem jest identyczne. Wymóg regulaminu.
+
+\begin{cytat}tabela: B0 0,000; B0r 0,936; B1 0,940 (F1); FP/FN\end{cytat}
+\pl reguła łapie prawie tyle samo spamu co B1, ale robi 4 fałszywe alarmy zamiast 1.\\
+\skad \texttt{02\_baselines}, sekcje 2, 2b, 5.
+
+\begin{cytat}Prosta reguła jest blisko B1: znaczniki niosą większość sygnału. B1 wygrywa rankingiem, więc pozwala ustawić próg pod biznes.\end{cytat}
+\pl to, że reguła z 4 cech prawie dorównuje modelowi, znaczy, że te 4 cechy to prawie cała informacja. Ale B1 ma dużo lepszą
+„kolejkę” (PR-AUC 0,980 vs 0,915), więc da się go przestawić na ostrożniejszy tryb. Reguły nie (slajd 12).
+
+% =====================================================================
+\section{Slajd 8 -- M3: pełne porównanie P1--P4 na 25 foldach}
+
+\begin{cytat}CV 5×5 na train+val, grupy duplikatów razem, test nietknięty.\end{cytat}
+\pl \emph{walidacja krzyżowa (CV)}: łączymy train i val (4737 SMS-ów), dzielimy na 5 kawałków, uczymy na 4 i sprawdzamy na piątym --
+każdy kawałek raz jest sprawdzianem. Powtarzamy to 5 razy z innym losowaniem $\Rightarrow$ 25 wyników dla każdego wariantu.
+Po co: jedna walidacja ma tylko 112 spamów, więc jeden wynik to w dużej mierze przypadek. 25 wyników pokazuje, czy efekt się powtarza.\\
+\skad \texttt{03\_comparison}, sekcja 5.
+
+\textbf{Wykres:} każdy wiersz to wariant; kropka = średnia różnica F1 względem B1 z 25 prób; kreska = niepewność tej średniej.
+Na prawo od pionowej linii = lepiej niż B1.
+
+\begin{cytat}P1 +2,1 p.p., lepszy w 23/25 foldów\end{cytat}
+\pl maskowanie numerów podnosi F1 średnio o 2,1 punktu procentowego i wygrywa z B1 w 23 próbach na 25. To znaczy, że efekt jest
+\textbf{stabilny}, a nie przypadkowy. To najważniejszy wynik techniczny M3.
+
+\begin{cytat}P2a $-$0,4 (w M2 +0,5 to był szum)\end{cytat}
+\pl w M2, na jednej walidacji, P2a wyglądał na lekki plus. Na 25 próbach jest lekko na minus. Czyli wcześniejszy plus to był przypadek
+jednego podziału. Dobry przykład, po co jest CV.
+
+\begin{cytat}P2b $-$1,4, gorszy w 22/25\end{cytat}
+\pl wycinanie linków szkodzi, i to prawie zawsze. Model korzysta z kawałków linków (np.\ \texttt{uk}).
+
+\begin{cytat}P3 0 -- identyczne predykcje\end{cytat}
+\pl P3 dodany do surowego tekstu nie zmienia ani jednej decyzji w żadnej z 25 prób -- wynik identyczny jak B1. Powtórzenia liter
+są za rzadkie, żeby coś zmienić.
+
+\begin{cytat}P4 $-$0,2: model traci skrót lt/gt $\to$ ham\end{cytat}
+\pl po usunięciu ściągi \texttt{lt}/\texttt{gt} model jest minimalnie gorszy, ale uczciwszy -- nie korzysta z artefaktu danych.
+
+\begin{cytat}Reguła wyboru (ustalona z góry): najprostszy wariant w zasięgu 1 SE od najlepszego $\Rightarrow$ P1.\end{cytat}
+\pl najwyższą średnią miało połączenie P2a+P1+P3 (0,958), ale P1 (0,956) jest od niego gorszy o mniej niż „jedną jednostkę
+niepewności” (\emph{SE}, błąd standardowy, tu 0,003). W takiej sytuacji bierzemy prostszy wariant -- mniej kroków, mniej rzeczy
+do zepsucia. Regułę zapisaliśmy \textbf{przed} uruchomieniem, żeby nie dopasowywać jej pod wynik.\\
+\skad \texttt{03\_comparison}, sekcja 5; reguła w \texttt{configs/experiments.toml} (\texttt{selection = "one\_se"}).
+
+% =====================================================================
+\section{Slajd 9 -- M3: test -- P1 i model M względem B1}
+
+\begin{cytat}tabela: B1 0,940; P1 0,959; M 0,956 (F1) oraz PR-AUC, FP, FN\end{cytat}
+\pl na teście P1 łapie 4 spamy więcej niż B1 (FN 8 zamiast 12) przy tej samej liczbie fałszywych alarmów. M łapie najwięcej spamu
+(FN 5), ale robi 5 fałszywych alarmów.\\
+\skad \texttt{03\_comparison}, sekcja 7.
+
+\begin{cytat}M: zamrożone embeddingi bge-small-en-v1.5 + regresja logistyczna (encoder i C z walidacji)\end{cytat}
+\pl \emph{M} to nasz „mocniejszy model” wymagany przez regulamin. Gotowa sieć neuronowa (\emph{encoder}, tu \texttt{bge-small-en-v1.5})
+zamienia każdy SMS na 384 liczby opisujące jego znaczenie (\emph{embedding}). \emph{Zamrożone} = sieci nie douczamy, tylko bierzemy
+jej liczby i na nich uczymy zwykłą regresję logistyczną. Sprawdziliśmy dwie sieci i kilka wartości C; wybraliśmy na walidacji.\\
+\skad \texttt{03\_comparison}, sekcja 6.
+
+\begin{cytat}P1 vs B1: +1,9 p.p., CI [$-$1,0; +5,2].\end{cytat}
+\pl na teście P1 jest lepszy o 1,9 punktu. \emph{CI} (przedział ufności) mówi, w jakim zakresie realnie może leżeć ta różnica:
+od $-$1,0 do +5,2. Zero jest w środku, więc na samym teście nie da się wykluczyć, że to przypadek.\\
+\skad bootstrap: 2000 razy losujemy nowy „test” z tych samych SMS-ów i patrzymy, jak skacze różnica (\texttt{03\_comparison}, sekcja 7).
+
+\begin{cytat}Test ma 113 spamów (1 spam $\approx$ 0,9 p.p.), więc pewność daje dopiero CV.\end{cytat}
+\pl jeden złapany spam więcej to od razu +0,9 punktu. Przewaga P1 to tylko 4 spamy. Na tak małym teście każdy wynik mocno skacze.
+Dlatego dowodem, że P1 naprawdę pomaga, jest CV ze slajdu 8 (23 wygrane na 25), a nie sam test.
+
+\textbf{Wykres:} jak na slajdzie 8, ale na teście i z przedziałami z bootstrapu. Prawie wszystkie kreski przecinają zero -- to ten
+sam problem małego testu. Wyjątek: P2b, którego kreska jest cała po lewej (na pewno szkodzi).
+
+% =====================================================================
+\section{Slajd 10 -- Odpowiedzi na uwagi z M1 i M2}
+
+\begin{cytat}Czy próg duplikatów 0,7 jest dobry? F1 tylko na rekordach testu o podobieństwie do treningu $<$ t\end{cytat}
+\pl liczymy wynik tylko na tych SMS-ach z testu, które są do treningu podobne mniej niż t. Im mniejsze t, tym „nowsze” wiadomości.\\
+\skad \texttt{03\_comparison}, sekcja 9.
+
+\begin{cytat}tabela: t = 0,3 / 0,5 / 0,7 -- F1 dla B1, P1, M\end{cytat}
+\pl przy t = 0,3 zostaje 408 SMS-ów i B1 spada do 0,854, a P1 do 0,903. Na całym teście (t = 0,7) jest 0,940 i 0,959.
+
+\begin{cytat}Nowe kampanie są trudniejsze, ale przewaga P1 rośnie (+1,9 $\to$ +4,9 p.p.): maska działa na numerach, których model nie widział.\end{cytat}
+\pl na nowych wiadomościach wszystkie modele są gorsze, bo nie znają tych kampanii. Ale P1 traci mniej: nie musi znać konkretnego
+numeru, wystarczy mu, że \emph{jakiś} numer jest. Biznesowo: P1 lepiej poradzi sobie z nową kampanią spamerską.
+
+\begin{cytat}Encje HTML i znak cp1252 $\to$ P4.\end{cytat}
+\pl prowadzący kazał to naprawić -- zrobiliśmy z tego wariant P4 (opis przy slajdzie 6 i 8).
+
+\begin{cytat}Literówki jako cecha? Spam ma więcej słów spoza słownika (mediana 10\% vs 5,6\%), ale to skróty i nazwy (txt, ur). Jako cecha: $\pm$1 SMS -- nie dodajemy.\end{cytat}
+\pl prowadzący pytał, czy liczba literówek może pomóc. Policzyliśmy, jaki procent słów w SMS-ie nie ma w słowniku angielskim.
+W spamie jest ich więcej, ale to nie literówki, tylko skróty (\texttt{txt}) i nazwy firm. Dodanie tej liczby do modelu zmienia wynik
+o jeden SMS -- czyli nic. Model i tak widzi te słowa.\\
+\skad \texttt{03\_comparison}, sekcja 10 (test Manna-Whitneya: różnica istotna, ale nieprzydatna).
+
+\begin{cytat}P1+P3? Na walidacji i teście te same decyzje co P1; w CV +0,05 p.p. (szum). Nie warto.\end{cytat}
+\pl prowadzący sugerował sprawdzić P1+P3. Sprawdziliśmy: na walidacji i na teście P1+P3 podejmuje dokładnie te same decyzje
+co samo P1. W 25 próbach CV wychodzi minimalnie lepiej (0,9567 vs 0,9562, czyli +0,05 p.p.), ale to dużo mniej niż niepewność
+pomiaru (SE ok.\ 0,3 p.p.). Dodatkowy krok nic nie daje, więc zostajemy przy prostszym P1.\\
+\skad \texttt{results/m3\_cv\_summary.csv}, \texttt{m3\_val.csv}, \texttt{m3\_test.csv}.
+
+\begin{cytat}Odporność na literówki (20\% słów): B1 0,917, P1 0,948, M 0,953.\end{cytat}
+\pl celowo psujemy 20\% słów w teście (usuwamy literę, zamieniamy litery itp.) i patrzymy, jak spada wynik. B1 traci najwięcej
+(0,940 $\to$ 0,917). M traci najmniej, bo sieć rozumie zepsute słowa. P1 jest blisko M, bo maski działają na cyfrach, a literówki
+psują tylko litery.\\
+\skad \texttt{03\_comparison}, sekcja 11; literówki 3 razy z różnym losowaniem (wymóg regulaminu).
+
+% =====================================================================
+\section{Slajd 11 -- Polityka trzech stref i czego nie wiemy}
+
+\begin{cytat}Progi z walidacji: blokuj przy koszcie FP = 10, oznacz przy FP = 1.\end{cytat}
+\pl mamy dwa progi. Wyższy (wybrany przy wadze 10 -- ostrożny) decyduje o blokowaniu. Niższy (wybrany przy wadze 1) decyduje
+o oznaczaniu. Oba wybrane na walidacji.
+
+\begin{cytat}tabela: spam 102 / 3 / 8; ham 0 / 1 / 723\end{cytat}
+\pl na teście ze 113 spamów: 102 zablokowane, 3 dostarczone z ostrzeżeniem, 8 przeszło bez ostrzeżenia. Z 724 prawdziwych SMS-ów:
+żaden nie został zablokowany, 1 dostał niepotrzebne ostrzeżenie.\\
+\skad \texttt{03\_comparison}, sekcja 8, „Polityka trzech stref”.
+
+\begin{cytat}„Oznacz” = doręcz z ostrzeżeniem i zgłoś do zespołu nadużyć.\end{cytat}
+\pl SMS dociera do klienta, ale z dopiskiem „uwaga, może to spam”, a operator dostaje zgłoszenie. Nic nie ginie.
+
+\begin{cytat}0 zablokowanych z 724 to za mało, by obiecać „nigdy”. 95\% górna granica: do 0,41\% prawdziwych SMS-ów, czyli do 4100 na milion.\end{cytat}
+\pl jeśli rzucisz 724 razy i nie wypadnie ani razu, to nie znaczy, że nie wypadnie nigdy. Statystyka mówi: przy 0 błędach na 724
+prawdziwy odsetek może być nawet 0,41\% (to tzw.\ \emph{reguła trzech}: 3 / 724). Przy milionie SMS-ów to do 4100 zablokowanych
+prawdziwych wiadomości. Dla operatora to dużo.\\
+\skad \texttt{03\_comparison}, sekcja 8 (przedział Cloppera-Pearsona).
+
+\begin{cytat}na tak małym teście nie da się pokazać lepszej gwarancji\end{cytat}
+\pl żeby obiecać np.\ „najwyżej 1 na 10 tysięcy”, trzeba by sprawdzić dziesiątki tysięcy prawdziwych SMS-ów. Nasz zbiór ma ich 4827 w sumie.
+
+\begin{cytat}Rekomendacja: 1) najpierw tryb pasywny na realnym ruchu: mierzymy FPR; 2) potem blokowanie tylko w strefie najpewniejszej\end{cytat}
+\pl nie włączamy od razu blokowania. Najpierw filtr tylko obserwuje prawdziwy ruch operatora (nic nie blokuje) i liczymy, ile prawdziwych
+SMS-ów \emph{by} zablokował. Dopiero gdy to jest bardzo mało, włączamy blokowanie dla najpewniejszych przypadków. To jest
+nasza odpowiedź na pytanie „agresywnie czy pasywnie”: \textbf{najpierw pasywnie, potem agresywnie tylko tam, gdzie jesteśmy pewni}.
+
+% =====================================================================
+\section{Slajd 12 -- Opłacalność: który model wdrożyć?}
+
+\begin{cytat}koszt / 1000, pasywny: B1 15,5; P1 10,8; M 11,9\end{cytat}
+\pl w trybie pasywnym (każdy błąd waży 1) P1 robi najmniej błędów: ok.\ 11 na 1000 SMS-ów, B1 ponad 15.
+
+\begin{cytat}koszt / 1000, blokujący: B1 21,5; P1 13,1; M 17,9\end{cytat}
+\pl w trybie blokującym (fałszywy alarm waży 10) P1 też jest najtańszy.\\
+\skad \texttt{03\_comparison}, sekcja 8.
+
+\begin{cytat}spam zatrzymany, blokujący: 84\% / 90\% / 87\%; zablokowane hamy: 0 / 0 / 0\end{cytat}
+\pl w trybie blokującym wszystkie trzy modele ustawiają próg tak wysoko, że nie blokują żadnego prawdziwego SMS-a na teście.
+Różnią się tym, ile spamu przy tym zatrzymają -- P1 najwięcej.
+
+\begin{cytat}SMS / s (laptop): 150 tys. / 85 tys. / 2,4 tys.; sprzęt: CPU / CPU / GPU\end{cytat}
+\pl ile SMS-ów na sekundę model zdąży ocenić, zmierzone na naszym laptopie. B1 i P1 działają na zwykłym procesorze (CPU), M potrzebuje
+karty graficznej (GPU) i jest i tak ok.\ 35 razy wolniejszy od P1. P1 jest wolniejszy od B1, bo musi najpierw znaleźć i zamaskować numery,
+ale 85 tysięcy na sekundę to wciąż bardzo dużo.\\
+\skad \texttt{03\_comparison}, sekcja 8, „Przepustowość”. To pomiar na laptopie -- rząd wielkości, nie wynik serwera.
+
+\begin{cytat}Reguła B0r: 59,7 / 1000. Ma tylko progi „$\geq$ 1…4 znaczniki”; ostrzejszy ($\geq$ 2) przepuszcza połowę spamu, więc zostaje przy $\geq$ 1 i blokuje 4 hamy.\end{cytat}
+\pl model ma płynny wynik i próg można przesuwać o mały krok. Reguła liczy tylko znaczniki (0, 1, 2, 3, 4), więc ma tylko cztery
+możliwe progi. Na walidacji „$\geq$ 1 znacznik” daje 3 zablokowane hamy i 17 przepuszczonych spamów (koszt 3·10 + 17 = 47),
+a „$\geq$ 2” -- 0 hamów, ale aż 54 przepuszczone spamy (koszt 54). Zostaje więc „$\geq$ 1”, który na teście blokuje 4 prawdziwe SMS-y:
+(4·10 + 10) / 837 · 1000 = 59,7. Wniosek: reguły tak/nie nie da się dostroić do polityki firmy.
+
+\begin{cytat}Wybór: P1 -- najniższy koszt w obu trybach i dla każdej wagi FP od 1 do 50\end{cytat}
+\pl niezależnie od tego, jak bardzo firma boi się fałszywych alarmów, P1 wychodzi najtaniej.
+
+\begin{cytat}prosty model liniowy: tani, szybki, wagi da się pokazać przy reklamacji\end{cytat}
+\pl P1 to ten sam prosty model co B1, tylko z maskami. Działa na zwykłym komputerze i da się wytłumaczyć, dlaczego coś zablokował.
+
+\begin{cytat}M (sieć neuronowa) nie daje lepszej jakości, a jest $\sim$35× wolniejszy i potrzebuje GPU -- nie uzasadnia kosztu\end{cytat}
+\pl regulamin pyta, czy mocniejszy model jest wart swojej ceny. Dla nas: nie. M jest tak samo dobry jak P1 (0,956 vs 0,959),
+a dużo droższy w utrzymaniu. Jego jedyne plusy to trochę lepsza odporność na literówki i lepsza „kolejka” (PR-AUC).
+
+% =====================================================================
+\section{Slajd 13 -- Ograniczenia i plan na Milestone 4}
+
+\begin{cytat}Test (113 spamów, 724 hamy) nie wystarcza, by certyfikować blokowanie\end{cytat}
+\pl za mało danych, żeby obiecać operatorowi, że filtr prawie nigdy nie zablokuje prawdziwego SMS-a (slajd 11).
+
+\begin{cytat}Waga 10 : 1 to założenie, nie dane operatora\end{cytat}
+\pl nie wiemy, ile naprawdę kosztuje zablokowany SMS. Ale sprawdziliśmy wagi 1--50 i wybór się nie zmienia.
+
+\begin{cytat}Korpus z 2010--2011, spam brytyjski: wnioski nie przenoszą się wprost na dzisiejszy spam\end{cytat}
+\pl dzisiejszy spam wygląda inaczej: linki zamiast numerów premium, emoji, inne języki. Nasz model jest dobry na spam z 2010 r.
+
+\begin{cytat}Encodery i LLM mogły widzieć ten publiczny zbiór\end{cytat}
+\pl zbiór jest w internecie od 2011 r. Sieci neuronowe (M i LLM) uczono na tekstach z internetu, więc mogły go „widzieć”.
+Wtedy ich wynik byłby zawyżony. Nie da się tego wykluczyć.
+
+\begin{cytat}LLM: zero-shot i few-shot (przykłady z treningu, prompt na walidacji), surowe odpowiedzi zapisane\end{cytat}
+\pl w M4 sprawdzimy duży model językowy (typu ChatGPT). \emph{Zero-shot} = pytamy „czy to spam?” bez przykładów.
+\emph{Few-shot} = dajemy mu kilka przykładów z treningu. Treść pytania (\emph{prompt}) dobieramy na walidacji. Zapisujemy
+każdą odpowiedź, żeby dało się to sprawdzić.
+
+\begin{cytat}Te same miary biznesowe dla LLM: koszt / 1000, FPR, przepustowość, koszt API\end{cytat}
+\pl LLM ocenimy tak samo jak P1 i M -- po kosztach błędów, zablokowanych prawdziwych SMS-ach, szybkości i cenie za użycie.
+
+\begin{cytat}$\geq$ 10 błędów na teście: P1 vs M vs LLM\end{cytat}
+\pl przejrzymy co najmniej 10 konkretnych SMS-ów, na których modele się mylą albo się nie zgadzają, i spróbujemy wyjaśnić dlaczego.
+Wymóg regulaminu.
+
+\vfill
+{\small\color{ink!60} Liczby pochodzą z \texttt{notebooks/01\_eda.ipynb}, \texttt{02\_baselines.ipynb}, \texttt{03\_comparison.ipynb}
+oraz plików w \texttt{results/}.}
+
+\end{document}
